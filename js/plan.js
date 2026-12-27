@@ -36,7 +36,9 @@ export const MAUERN = { '07865803': 'Ostmauer am Schwedentor', '07865804': 'Zwin
 /* Fest gebaute Mauern, die im Modell fehlen (Lage nach OpenStreetMap): Punkte, Dicke, Höhe über dem höheren Boden, Art. stuetz: Der Boden darf hier springen. */
 export const EIGENE_MAUERN = [
   { n: 'Stützmauer an der Zufahrt', p: [[32.2, -143], [32.6, -143.8], [36.1, -144.3], [38.8, -144], [41.7, -143.2], [49.1, -138.9], [53.1, -137.6], [62, -133.6], [82.6, -125.7], [89.2, -122.5], [95, -119.6], [106.7, -112.3], [108.2, -111.6]], d: .7, h: .25, kalk: .5, stuetz: true },
-  { n: 'Grabenmauer außen', p: [[-1.9, -74.5], [.2, -73.3], [11.4, -66.3], [18.5, -61.7], [29.3, -49.4], [42.5, -34.6], [42.5, -33.6], [41.6, -32.6]], d: .55, h: .95, kalk: .1, stuetz: true },
+  { n: 'Grabenmauer außen', p: [[-1.9, -74.5], [-.9, -73.95]], d: .55, h: .95, kalk: .1, stuetz: true }, // dazwischen führen zwei Wege in den Graben
+  { n: 'Grabenmauer außen', p: [[1.5, -72.5], [10.3, -67]], d: .55, h: .95, kalk: .1, stuetz: true },
+  { n: 'Grabenmauer außen', p: [[12.4, -65.65], [18.5, -61.7], [29.3, -49.4], [42.5, -34.6], [42.5, -33.6], [41.6, -32.6]], d: .55, h: .95, kalk: .1, stuetz: true },
   { n: 'Grabenmauer am Hofstall', p: [[44.6, -29.3], [45.9, -28.8], [50.9, -21.6]], d: .55, h: .95, kalk: .1, stuetz: true },
   { n: 'Mauer zum Burgacker', p: [[65.7, .7], [47.8, 25.9]], d: .6, h: 1.4, kalk: .3, stuetz: true },
   { n: 'Terrassenmauer', p: [[22, -122.9], [28.3, -115], [31.9, -110.9], [58.1, -81.8], [35.7, -54.3], [36.9, -49.7], [39.6, -46], [44.6, -42]], d: .45, h: .5, kalk: .1, stuetz: true },
