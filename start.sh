@@ -1,5 +1,5 @@
 #!/bin/sh
-# Startet die Bergstadt auf diesem Rechner (nur lokal erreichbar) und öffnet den Browser. Beenden mit Strg+C.
+# Startet die Burg Trausnitz auf diesem Rechner (nur lokal erreichbar) und öffnet den Browser. Beenden mit Strg+C.
 cd "$(dirname "$0")" && exec python3 - "${1:-8123}" <<'PY'
 import http.server, sys, threading, webbrowser
 class H(http.server.SimpleHTTPRequestHandler):
@@ -8,7 +8,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 u = f'http://127.0.0.1:{sys.argv[1]}/'
 s = http.server.ThreadingHTTPServer(('127.0.0.1', int(sys.argv[1])), H)
-print('Bergstadt:', u, ' (beenden mit Strg+C)')
+print('Burg Trausnitz:', u, ' (beenden mit Strg+C)')
 threading.Timer(.4, webbrowser.open, [u]).start()
 try: s.serve_forever()
 except KeyboardInterrupt: pass

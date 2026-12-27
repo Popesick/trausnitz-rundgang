@@ -14,9 +14,11 @@ export function laden(puffer) {
   for (const l of LATERNEN) l.p[1] = hoehe(l.p[0], l.p[2], l.hoch ?? 1e9) + l.h; START.y = hoehe(START.x, START.z); return D;
 }
 /* Boden unter einem Punkt. y ist die Höhe, auf der jemand steht: Unter der Brücke gilt der Graben, darauf die Brücke. */
+export const quer = q => { const h = D.hoehe, n = D.F.nx; return Math.abs(h[q + 1] - h[q + n]) + 5 < Math.abs(h[q] - h[q + n + 1]); }; // geteilt wird entlang des flacheren Wegs, sonst bekommen schräge Hangkanten Sägezähne
 const lesen = (x, z) => { const F = D.F, u = klemm((x - F.x0) / F.s, 0, F.nx - 1.001), v = klemm((z - F.z0) / F.s, 0, F.nz - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, q = j * F.nx + i, h = D.hoehe, sch = D.schnitt.get(q); // zwei Dreiecke je Feld, genau wie im Bild; an Mauern zerschnittene Felder haben eigene
   if (sch) { const E = D.schnittE, X = x * 100, Z = z * 100; for (let t = sch[0]; t < sch[1]; t++) { const o = t * 9, ax = E[o], az = E[o + 2], ux = E[o + 3] - ax, uz = E[o + 5] - az, vx = E[o + 6] - ax, vz = E[o + 8] - az, d = ux * vz - uz * vx; if (!d) continue; const s = ((X - ax) * vz - (Z - az) * vx) / d, r = (ux * (Z - az) - uz * (X - ax)) / d; if (s > -.02 && r > -.02 && s + r < 1.02) return .01 * (E[o + 1] + (E[o + 4] - E[o + 1]) * s + (E[o + 7] - E[o + 1]) * r); } }
-  return .01 * (a > b ? h[q] + (h[q + 1] - h[q]) * a + (h[q + F.nx + 1] - h[q + 1]) * b : h[q] + (h[q + F.nx] - h[q]) * b + (h[q + F.nx + 1] - h[q + F.nx]) * a); };
+  const A = h[q], B = h[q + 1], C = h[q + F.nx], E = h[q + F.nx + 1]; if (quer(q)) return .01 * (a + b < 1 ? A + (B - A) * a + (C - A) * b : E + (C - E) * (1 - a) + (B - E) * (1 - b));
+  return .01 * (a > b ? A + (B - A) * a + (E - B) * b : A + (C - A) * b + (E - C) * a); };
 const umland = (x, z) => { const F = D.U, u = klemm((x - F.x0) / F.s, 0, F.nx - 1.001), v = klemm((z - F.z0) / F.s, 0, F.nz - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, q = j * F.nx + i, h = D.umland; return .05 * ((h[q] * (1 - a) + h[q + 1] * a) * (1 - b) + (h[q + F.nx] * (1 - a) + h[q + F.nx + 1] * a) * b); };
 export const imFeinen = (x, z, r = 0) => { const F = D.F; return x >= F.x0 + r && x <= F.x0 + (F.nx - 1) * F.s - r && z >= F.z0 + r && z <= F.z0 + (F.nz - 1) * F.s - r; };
 export const gelaende = (x, z) => imFeinen(x, z) ? lesen(x, z) : umland(x, z);
