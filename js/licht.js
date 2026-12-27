@@ -37,6 +37,8 @@ export function sonneNah(R, p, zeichneTiefe, groesse, sofort) { if (!sofort && n
 
 /* Laternen: Nur die fünf nächsten leuchten wirklich, jede mit eigenem Schattenwürfel. Die fünfte ist auf null geblendet, wenn die sechste sie ablöst. */
 export const PLATZ = Array.from({ length: 5 }, () => ({ l: null, an: 0 })); let wuerfelziel = null; const letzt = new T.Vector3(1e9, 0, 0);
+/* Etwas hat sich bewegt: Die Schattenwürfel in der Nähe gelten nicht mehr */
+export function laternenNeu(x, z, r) { for (const s of PLATZ) if (s.l && Math.hypot(s.l.p[0] - x, s.l.p[2] - z) < r) s.l = null; letzt.set(1e9, 0, 0); }
 export function laternen(R, p, zeichneTiefe) {
   if (letzt.distanceToSquared(p) < .04) return; letzt.copy(p); const g = 384, l = LATERNEN.map(q => [Math.hypot(q.p[0] - p.x, q.p[1] - p.y, q.p[2] - p.z), q]).sort((a, b) => a[0] - b[0]), nahe = l.slice(0, 5), rand = l[5][0];
   if (!wuerfelziel) { wuerfelziel = tiefenziel(g * 6, g * 5, true); R.setRenderTarget(wuerfelziel); R.clear(); wuerfelziel.scissorTest = true; U.tLat.value = wuerfelziel.depthTexture; }

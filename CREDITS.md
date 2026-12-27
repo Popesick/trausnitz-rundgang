@@ -10,7 +10,7 @@ Bauteile, Shader, Licht, Bäume, Bewegungen sowie Wind, Tropfen, Laternenfeuer u
 | Wege, Stützmauern und Durchfahrten in `js/plan.js`, Rohfassung in `werkzeuge/daten/wege_osm.json` | © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Lageplan mit Mauern und Türmen als Vorlage, `werkzeuge/daten/plan013.png` | A. Mitterwieser, [Die Residenzen von Landshut, 1927](https://commons.wikimedia.org/wiki/File:Die_Residenzen_von_Landshut_(1927)_-_013.jpg) | gemeinfrei |
 
-Farben, Fensterreihen und Laubengänge sind nach Fotos auf Wikimedia Commons eingetragen. Die Fotos selbst sind nicht enthalten.
+Farben, Fensterreihen, Laubengänge, die überdachte Hoftreppe und der Ziehbrunnen sind nach Fotos auf Wikimedia Commons eingetragen. Die Fotos selbst sind nicht enthalten.
 
 ## Oberflächen, Zombie und Ton
 

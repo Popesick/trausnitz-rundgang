@@ -48,7 +48,7 @@ export const EIGENE_MAUERN = [
   { n: 'Mauer unter dem Turm', p: [[-29.3, -73], [-25.4, -72.4], [-17.8, -75.1], [-15.9, -73.9]], d: .5, h: .9, kalk: .2, stuetz: true },
   { n: 'Zwinger innen', p: [[-47.8, -10.3], [-44.5, -15.3]], d: .5, h: 1.0, kalk: .4, stuetz: true },
   { n: 'Zwinger innen', p: [[-41.4, -30], [-39.9, -31], [-34.9, -38.6], [-34.5, -41.3], [-32.7, -55.7], [-30.5, -56.2], [-28.7, -60.1], [-26.7, -63.5]], d: .5, h: 1.1, kalk: .4, stuetz: true },
-  { n: 'Hofmauer im Südwesten', p: [[-28.4, -51], [-28.4, -48], [-24.2, -44.9]], d: .45, h: 1.1, kalk: .8, stuetz: true },
+  { n: 'Hofmauer im Südwesten', p: [[-30.4, -56.1], [-28.4, -55.3], [-28.4, -48], [-24.2, -44.9]], d: .6, h: 4.7, kalk: .97, stuetz: true, ziegel: true },
   { n: 'Quermauer am Bogen', p: [[53.1, -137.6], [50.6, -131.8]], d: .5, h: 1.6, kalk: .1, stuetz: true },
   { n: 'Quermauer am Bogen', p: [[49.1, -138.9], [47.7, -133.5]], d: .5, h: 1.6, kalk: .1, stuetz: true },
   { n: 'Quermauer am äußeren Tor', p: [[106, -106.2], [100.3, -98.5]], d: .5, h: 1.8, kalk: .1, stuetz: true },
@@ -69,15 +69,44 @@ export const BRUECKE = { a: [44.6, -31.72], b: [34.1, -24.93], halb: 1.75, ya: 3
 /* Bogen, der die Zufahrt überspannt */
 export const BOGEN = { a: [51.1, -138.2], b: [54.4, -144.3], breite: 3.2 };
 
-/* Arkaden im Innenhof: Hauswand, die der Punkt p berührt; y Fußboden, h Bogenhöhe, b Weite, n Anzahl, von/bis Abstand vom linken und rechten Wandende */
+/* Überdachte Treppe in der Nordwestecke des Hofs. Lage und Bögen nach Fotos, Höhen nach den Lauben. ecke: wo Dürnitz und Fürstenbau zusammenstoßen; s läuft am Dürnitz entlang, q in den Hof.
+   Zwei Läufe liegen übereinander: Lauf 1 vom Hof in die Ecke hinauf, dann durch die Laube nach vorn und über Lauf 2 weiter. lauf: [s unten, s oben, Stufen] */
+export const HOFTREPPE = { ecke: [-18.96, -13.56], nord: [9.83, 3.14], west: [-12.86, -23.30], lang: 9.1, tief: 3.4, wand: .45, mitte: 1.45, y: [5.3, 10.05, 14.7], lauf1: [9.75, 1.5, 28], lauf2: [7.55, 1.5, 26], dach: [18.3, 14.6],
+  boegen: [[2.9, 2.2, 12.2, 1], [6.0, 2.6, 10.6, 1], [2.9, 2.2, 16.55, 2], [5.85, 2.5, 14.75, 2]] }; // Bögen der Längswand: Mitte, Weite, Scheitel, Lauf dahinter
+
+/* Arkaden im Innenhof: Hauswand, die der Punkt p berührt; y Fußboden, h Bogenhöhe, b Weite, n Anzahl, von/bis Abstand vom linken und rechten Wandende. Oder einzeln: boegen [Mitte, Weite], fenster daneben; raum: wie weit die Laube dahinter reicht */
 export const ARKADEN = [
-  { haus: '16394336', p: [-4.5, -5.2], y: 10.05, h: 3.35, b: 2.95, n: 7, von: 5.2, bis: .5, gel: true, tiefe: 2.6 }, { haus: '16394336', p: [-4.5, -5.2], y: 14.7, h: 3.05, b: 2.95, n: 7, von: 5.2, bis: .5, gel: true, tiefe: 2.6 },
+  { haus: '16394336', p: [-4.5, -5.2], y: 10.05, h: 3.35, b: 2.95, n: 8, von: 2.5, bis: .5, gel: true, tiefe: 2.6, raum: [-6.67, 26.0] }, { haus: '16394336', p: [-4.5, -5.2], y: 14.7, h: 3.05, b: 2.95, n: 8, von: 2.5, bis: .5, gel: true, tiefe: 2.6, raum: [-6.67, 26.0] },
   { haus: '16394336', p: [12.1, 4.6], y: 10.05, h: 3.35, b: 2.95, n: 1, von: .6, bis: .6, gel: true, tiefe: 2.6 }, { haus: '16394336', p: [12.1, 4.6], y: 14.7, h: 3.05, b: 2.95, n: 1, von: .6, bis: .6, gel: true, tiefe: 2.6 },
-  { haus: '08894066', p: [-15, -19.9], y: 10.05, h: 3.2, b: 2.7, n: 3, von: .5, bis: .3, gel: true, tiefe: 2.4 }, { haus: '08894066', p: [-15, -19.9], y: 14.55, h: 2.9, b: 2.7, n: 3, von: .5, bis: .3, gel: true, tiefe: 2.4 },
-  { haus: '08894075', p: [21.5, -.3], y: 5.3, h: 2.9, b: 2.9, n: 5, von: .5, bis: .5, tiefe: 2.6 },
+  { haus: '08894066', p: [-15, -19.9], y: 10.05, h: 3.2, boegen: [[3.05, 1.9], [5.35, 1.9], [7.3, .95]], fenster: [[1.1, .8, 1.05, 1.9]], gel: true, tiefe: 2.4, raum: [.3, 11.2] }, { haus: '08894066', p: [-15, -19.9], y: 14.7, h: 2.9, boegen: [[3.05, 1.9], [5.35, 1.9], [7.3, .95]], fenster: [[1.1, .8, 1.05, 1.5]], gel: true, tiefe: 2.4, raum: [.3, 11.2] },
+  { haus: '08894075', p: [21.5, -.3], y: 5.3, h: 2.9, b: 2.9, n: 5, von: .5, bis: .5, tiefe: 2.6, raum: [.35, 18.15], stufe: .08 },
 ];
-/* Hölzerner Wehrgang an der Innenseite der Wehrgangmauer (Linie der Mauerkante, von Osten nach Westen) und Höhe der Mauerkrone dort */
-export const WEHRGANG = { p: [[110.6, -119.5], [90.1, -129.3], [55.5, -142.1], [41.6, -150.9]], oben: [11.6, 11.8, 9.7, 9.3], joch: 2.9 };
+
+/* Bogengang zu ebener Erde an der Ostseite des Hofs: seine Wandlinie und die Mitten der Bögen */
+export const OSTGANG = { a: [14.66, 5.69], b: [28.60, -6.48], y: 5.38, boegen: [2.25, 5.75, 9.25, 12.75, 16.25] };
+/* Brunnenhaus: s läuft an der Hofseite entlang, q nach außen. Der Schacht war über 100 m tief; Tür, Haspel und Brunnenkranz sind angenommen, ein Foto davon gibt es nicht. */
+export const BRUNNENHAUS = { haus: '_6473882', a: [-10.44, -53.94], b: [-13.60, -56.06], tief: 2.87, wand: .32, y: 5.3, kranz: [1.95, -1.72, .56, .82], tuer: { s: 1.25, b: 1.16, h: 2.16 } };
+
+/* Durchgänge und Lüftungen in Hauswänden: Punkt auf der Wand, Unterkante, Weite, Höhe, Bogenstich, Tiefe der Laibung */
+const auf = (a, b, s) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + (b[0] - a[0]) * s / l, a[1] + (b[1] - a[1]) * s / l]; }, HT = HOFTREPPE;
+export const DURCHGAENGE = [
+  ...[1, 2].flatMap(i => [{ haus: '16394336', an: auf(HT.ecke, HT.nord, .87), y: HT.y[i], b: 1.14, h: 2.55, stich: .5, tief: .55 }, { haus: '08894066', an: auf(HT.ecke, HT.west, 1.6), y: HT.y[i], b: 1.3, h: 2.6, stich: .55, tief: .55 }]),
+  { haus: '16394336', an: auf(HT.ecke, HT.nord, 8.1), y: HT.y[1], b: .98, h: 2.45, stich: .45, tief: .55 },
+  { haus: '_6473882', an: auf(BRUNNENHAUS.a, BRUNNENHAUS.b, BRUNNENHAUS.tuer.s), y: 5.3, b: BRUNNENHAUS.tuer.b, h: BRUNNENHAUS.tuer.h, stich: .3, tief: .32 }, { haus: '_6473882', an: auf(BRUNNENHAUS.a, BRUNNENHAUS.b, 2.75), y: 7.62, b: .55, h: .5, stich: 0, tief: .32, gitter: true },
+];
+
+/* Hölzerner Wehrgang an der Innenseite der Wehrgangmauer: Linie der inneren Mauerkante von Osten nach Westen und Höhe des Bohlenbodens dort. Die Mauer darüber baut bau.js selbst, mit Schießscharten.
+   Der Aufgang ist angenommen: eine Treppe am äußeren Torwarthaus, eine vor dem Turm am westlichen Ende. treppeOst: Fuß, Kopf, Mitte quer, längs der Mauer; treppeWest: Fuß und Kopf auf der Karte */
+export const WEHRGANG = { p: [[111.35, -119.12], [90.13, -129.27], [55.6, -142.09], [40.41, -151.66]], boden: [9.6, 9.75, 7.85, 7.3], hoch: 1.95, tief: 1.55, joch: 2.9, mauer: '07866645',
+  treppeOst: { s: [3.4, 9.8], q: 2.22, halb: .55, y: 4.98, stufen: 23, podest: [9.8, 11.2] }, treppeWest: { a: [32.0, -151.22], b: [39.0, -151.22], halb: .55, y: 1.42, stufen: 29 } };
+
+/* Boden auffüllen, wo das Höhenmodell zwischen engen Mauern absackt: fester Wert oder die Höhe an einem Punkt daneben */
+export const AUFFUELLEN = [
+  { n: 'Mauernische am Hungerturm', p: [[8.3, -148.9], [6.4, -149.1], [4.5, -150.45], [5.8, -151.6], [7.0, -150.45], [8.5, -151.2]], von: [9.6, -149.6] },
+  { n: 'Winkel am Jägerhaus', p: [[-2.4, -84.8], [-.2, -83.0], [.9, -85.2], [.9, -88.2], [-.6, -87.0]], von: [1.4, -86] },
+  { n: 'Lichtschacht im Hof', p: [[28.2, -6.7], [29.6, -6.9], [30.7, -7.6], [32.6, -5.0], [31.0, -3.8]], y: 5.3 },
+  { n: 'Brunnenhaus', p: [[-10.2, -53.6], [-13.9, -56.0], [-11.9, -58.4], [-8.4, -56.2]], y: 5.3 },
+];
 
 /* Wege: Punkte, Breite, Belag (k Kies, p Pflaster, e festgetretene Erde) */
 export const WEGE = [
@@ -106,9 +135,12 @@ export const RASEN = [ // Hier stehen laut Luftbild keine Bäume
   [[44, -44], [36, -58], [57, -82], [62, -78], [48, -55]], [[24, -118], [30, -112], [57, -83], [34, -55], [26, -75]], [[68, -36], [84, -10], [96, -22], [82, -50], [70, -56]], [[86, 0], [100, -12], [130, 18], [120, 26], [96, 14]], [[33, -143], [54, -136], [104, -112], [104, -104], [58, -130]],
   [[40, -154], [84, -138], [112, -121], [128, -124], [120, -136], [60, -158]],
 ];
+const auf2 = (s, q) => { const a = HT.ecke, b = HT.nord, l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return [a[0] + u[0] * s + u[1] * q, a[1] + u[1] * s - u[0] * q]; };
 export const LATERNEN = [ // x, y, Höhe über dem Boden, Stärke, Reichweite
   [109.0, -112.6, 3.0, 8, 10], [115, -112.2, 3.3, 5, 8], [120.9, -112.9, 2.9, 7, 10], [92.5, -121.6, 2.7, 7, 10], [70, -131.3, 2.7, 7, 10], [47.2, -140.7, 2.7, 7, 10], [32.9, -143.4, 2.8, 7, 10], [27.4, -142.0, 2.9, 7, 10],
   [43.3, -33.6, 2.6, 6.5, 9], [45.6, -28.2, 2.6, 6.5, 9], [36.5, -28.4, 3.0, 7, 10], [28.6, -21.2, 3.5, 5, 8], [21.6, -20.3, 3.2, 8, 11], [24.4, -13.6, 3.2, 7, 10], [12.2, 3.6, 3.1, 7, 10], [-7.6, -7.4, 3.1, 7, 10], [-5.2, -30.6, 3.1, 7, 10], [9.0, -36.8, 3.0, 7, 10], [-7.8, -46.6, 3.0, 7, 10], [62.6, -53, 2.7, 6.5, 9], [52.6, -22.4, 2.8, 6.5, 9],
+  // hängend, mit der Höhe der Decke: im Treppenhaus des Hofs unten und oben, in der Dürnitzlaube, im Brunnenhaus
+  [...auf2(8.05, 1.45), 3.65, 7, 9, 9.69], [...auf2(.8, 1.5), 11.55, 5, 8, 17.9], [...auf2(4.6, -1.75), 7.35, 5.5, 8, 13.7], [...auf2(4.6, -1.75), 11.7, 5.5, 8, 18.05], [-11.9, -55.95, 2.75, 5, 7, 9.5],
 ];
 export const BRUNNEN = [-8.95, -45.9];
 export const START = { x: 132.4, y: -111.2, blick: [118, -110.6] }, ZOMBIE = { x: 40, y: -118 };
