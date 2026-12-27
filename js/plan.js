@@ -31,7 +31,7 @@ export const HAEUSER = {
   '_6471883': { n: 'Pulverturm', art: 'ziegel', reihen: [[-6, 3, .5, .8]] }, '08109686': { n: 'Mauerturm', art: 'ziegel', reihen: [] }, '05287460': { n: 'Pfeiler', art: 'ziegel', reihen: [] },
 };
 /* Mauern aus demselben Modell */
-export const MAUERN = { '07865803': 'Ostmauer am Schwedentor', '07865804': 'Zwingermauer', '07866441': 'Südmauer der Vorburg', '07866644': 'Nordmauer', '07866645': 'Wehrgangmauer', '07866652': 'Mauer am Königsweg' };
+export const MAUERN = { '07865803': 'Ostmauer am Schwedentor', '07865804': 'Zwingermauer', '07866441': 'Südmauer der Vorburg', '07866644': 'Nordmauer', '07866645': 'Wehrgangmauer', '07866652': 'Mauer am Königsweg', '07866649': 'Mauer an der Auffahrt' };
 
 /* Fest gebaute Mauern, die im Modell fehlen (Lage nach OpenStreetMap): Punkte, Dicke, Höhe über dem höheren Boden, Art. stuetz: Der Boden darf hier springen. */
 export const EIGENE_MAUERN = [
