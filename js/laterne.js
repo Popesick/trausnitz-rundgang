@@ -2,7 +2,7 @@
 import { block, flaeche, dreh } from './netz.js';
 import { rahmen } from './bauteile.js';
 
-export const stab = (W, a, b, r, n = 6, stoff = 'laterne') => { const d = [0, 1, 2].map(i => b[i] - a[i]), l = Math.hypot(...d), B = d.map(v => v / l), h = Math.abs(B[1]) < .9 ? [0, 1, 0] : [1, 0, 0]; let A = [B[1] * h[2] - B[2] * h[1], B[2] * h[0] - B[0] * h[2], B[0] * h[1] - B[1] * h[0]]; const q = Math.hypot(...A); A = A.map(v => v / q); const C = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]]; dreh(W.netz(stoff), a, [[r, 0], [r, l]], n, { A, B, C }); };
+export const stab = (W, a, b, r, n = 6, stoff = 'laterne', z = null) => { const d = [0, 1, 2].map(i => b[i] - a[i]), l = Math.hypot(...d), B = d.map(v => v / l), h = Math.abs(B[1]) < .9 ? [0, 1, 0] : [1, 0, 0]; let A = [B[1] * h[2] - B[2] * h[1], B[2] * h[0] - B[0] * h[2], B[0] * h[1] - B[1] * h[0]]; const q = Math.hypot(...A); A = A.map(v => v / q); const C = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]]; dreh(W.netz(stoff), a, [[r, 0], [r, l]], n, { A, B, C, z }); };
 const ringe = (W, c, prof, n = 6, dr = 0) => dreh(W.netz('laterne'), c, prof, n, { A: [Math.cos(dr), 0, Math.sin(dr)], C: [-Math.sin(dr), 0, Math.cos(dr)] });
 
 /* Sechseckige Eisenlaterne, Mitte = Lichtpunkt */

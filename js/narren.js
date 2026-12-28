@@ -1,0 +1,64 @@
+// Die Narrentreppe im Italienischen Anbau: vier Umläufe um ein offenes Auge, darüber steigende Gewölbe, an den Wänden lebensgroß die Gestalten der Commedia dell'arte.
+// Vorbild ist die Treppe, die Alessandro Scalzi um 1578 ausgemalt hat. Maße und Läufe stehen in raeume.js (NARREN), die Figuren malt werkzeuge/malerei.mjs, alles übrige Gemalte rechnet der Stoff 'fresko' in stoffe.js.
+import { ebene } from './treppen.js';
+import { eck, streifen, oeffnung } from './bau.js';
+import { block, flaeche, dreh } from './netz.js';
+import { NARREN, wand } from './raeume.js';
+import { linie } from './ebene.js';
+import { wuerfel, misch, klemm } from './zufall.js';
+
+/* Reihenfolge der Figuren auf dem Bogen, wie in werkzeuge/malerei.mjs und im Stoff 'fresko' */
+const FIGUR = ['pantalone', 'klistier', 'laterne', 'dottore', 'capitano', 'isabella', 'zofe', 'laute', 'esel', 'streich'], FELD = 12;
+/* Was gemalt ist: 0 Wand am Podest, 1 Gewölbe am Podest, 2 Brüstung, 3 Kassetten, 4 Wand am Lauf, 5 Gewölbe am Lauf */
+export const malerei = (art, o = {}) => [klemm((o.off || 0) + .5), 1, o.halb ?? .625, o.id ?? .5, (o.fig ?? FELD) / 16, .5, art / 10, o.um ? 1 : 0];
+/* Wer einem beim Hinaufgehen entgegensieht: Podest -> Figur, gespiegelt; Podest 0, 8 und 16 haben dort die Tür */
+const STIRN = { 1: ['isabella'], 2: ['laute', 1], 3: ['klistier', 1], 4: ['pantalone'], 5: ['capitano', 1], 6: ['zofe'], 7: ['dottore'], 9: ['laterne', 1], 10: ['pantalone', 1], 11: ['zofe', 1], 12: ['capitano'], 13: ['klistier'], 14: ['isabella', 1], 15: ['dottore', 1] };
+/* Wer neben einem steht, auf der Wand, an der man heraufkommt */
+const SEITE = { 0: ['zofe', 1], 4: ['laterne'], 6: ['klistier'], 8: ['laute'], 10: ['dottore', 1], 12: ['isabella'], 16: ['laute', 1] };
+/* Die großen Bilder reichen über einen Lauf und das Podest darüber: Pantalone reitet mit hinauf, der Capitano prügelt den Zanni */
+const GROSS = { 2: ['esel', 1], 4: ['streich'], 10: ['esel', 1], 12: ['streich', 1] };
+
+export function narren(W, loecher, { fenster, unter }) {
+  const T = NARREN, { r, w, auge, y, laeufe, ecken, dick, bruest } = T, G = ebene(r.l), N = W.netz('fresko'), S = W.netz('stein'), B = W.netz('raum'), Yd = T.oben, DK = .26, ST = .32, OBEN = [0, 1, 0], neg = v => v.map(x => -x), R = wuerfel(1578), STEIN = [.3, 1, .08, .4, 0, .66, 0, 0], ueber = j => j + 4 <= T.n;
+  /* Ein Wandstück: von x0 bis x1 auf der Wandlinie, oben top(x), unten fuss(x); Bezug für die Malerei ist boden(x), für die Figur der weichere stand(x) */
+  const stueck = (F, x0, x1, n, boden, fuss, top, mitte, art, o, loch = [], stand = boden) => { const X = Array.from({ length: n + 1 }, (_, i) => misch(x0, x1, i / n)), poly = [...X.map(x => [x, fuss(x)]), ...X.toReversed().map(x => [x, top(x)])];
+    streifen(poly, loch, Q => { const P = Q.map(([s, h]) => F.p(s, h)); eck(N, P, F.N, (_, i) => [Q[i][0] - mitte, Q[i][1] - boden(Q[i][0])], (_, i) => malerei(art, { ...o, off: stand(Q[i][0]) - boden(Q[i][0]) })); }); };
+  const waende = ['q0', 's0', 'q1', 's1'].map(seite => { const { l, t } = wand(r, seite), F = ebene(l), L = loecher.filter(x => x.r === r && x.seite === seite).map(x => (x.o = oeffnung({ s: t(x.pos), y: x.y, b: x.b, h: x.h, stich: x.stich }), x.F = F, x)); return { F, L: l.L, loch: L }; });
+  /* Höhe des Gewölbes: am Podest ein Kreuzgewölbe, am Lauf eine steigende Tonne */
+  const bogen = (j, u) => ueber(j) ? y(j + 4) - DK - ST * u * u : Yd, schraeg = (j, t) => misch(y(j), y(j + 1), t), kaempfer = (j, t) => j + 5 <= T.n ? schraeg(j + 4, t) - DK - ST : Yd;
+
+  for (let j = 0; j <= T.n; j++) for (const rechts of [true, false]) { // zwei Wände je Podest: vor einem, wenn man heraufkommt, und die neben einem
+    const w0 = waende[(j + (rechts ? 0 : 3)) % 4], a = rechts ? w0.L - w : 0, m = a + w / 2, gr = !rechts && GROSS[j - 1], wer = gr || (rechts ? STIRN[j] : SEITE[j]), lauf = j - 1, L = w0.L - 2 * w, boden = () => y(j), weich = x => { let s = 0; for (let i = -4; i <= 4; i++) s += misch(y(j - 1), y(j), klemm((w0.L - w - x - i * .11) / L)); return s / 9; };
+    const T0 = w0.loch.filter(o => o.o.s > a && o.o.s < a + w && o.o.y > y(j) - .3 && o.o.y < y(j) + 1.6).map(o => o.o); void lauf;
+    stueck(w0.F, a, a + w, W.grob ? 4 : 14, boden, boden, x => bogen(j, (x - m) / (w / 2)), gr ? (2 * w0.L - 2 * w) / 4 : m, 0, { fig: wer ? FIGUR.indexOf(wer[0]) : FELD, um: wer?.[1], id: R() }, T0, gr ? weich : boden); }
+  for (const { j, L } of laeufe) { const w0 = waende[j % 4], gr = GROSS[j], t = x => klemm((w0.L - w - x) / L), boden = x => schraeg(j, t(x)), weich = x => { let s = 0; for (let i = -4; i <= 4; i++) s += misch(y(j), y(j + 1), klemm((w0.L - w - x - i * .11) / L)); return s / 9; };
+    const T0 = w0.loch.filter(o => o.o.s > w && o.o.s < w0.L - w && o.o.y > y(j) - .3 && o.o.y < y(j) + 2.3);
+    stueck(w0.F, w, w0.L - w, W.grob ? 3 : 10, boden, x => boden(x) - .2, x => kaempfer(j, t(x)), gr ? (2 * w0.L - 2 * w) / 4 : w0.L / 2, gr ? 0 : 4, { fig: gr ? FIGUR.indexOf(gr[0]) : FELD, um: gr?.[1], id: R(), halb: L / 2 }, T0.map(o => o.o), gr ? weich : boden); for (const x of T0) if (x.tief) fenster(W, W.netz('fassade'), w0.F, x, R); }
+  { // Zu ebener Erde geht es nicht weiter hinunter: eine gemalte Wand schließt das Podest zum Auge hin. Hier begrüßt einen der Zanni mit der Laterne
+    const l = linie(r.l.p(r.s[1], auge.q[0]), r.l.p(auge.s[1], auge.q[0])), F = ebene(l); stueck(F, 0, w, W.grob ? 4 : 14, () => y(0), () => y(0), x => bogen(0, (x - w / 2) / (w / 2)), w / 2, 0, { fig: FIGUR.indexOf('laterne'), id: .3 });
+    const o = y(4) - DK - ST, a = auge.s[1], b = auge.q[0]; for (const [p, q, n] of [[[a, b], [a - dick, b], neg(G.N)], [[a - dick, b], [a - dick, b + dick], neg(G.U)]]) eck(N, [G.p(p[0], y(0), p[1]), G.p(q[0], y(0), q[1]), G.p(q[0], o, q[1]), G.p(p[0], o, p[1])], n, [[-.07, 0], [.07, 0], [.07, o - y(0)], [-.07, o - y(0)]], malerei(4, { halb: .05 })); } // Ecke hinter dem Pfeiler
+
+  /* Gewölbe */
+  for (let j = 0; j <= T.n - 4; j++) { const [s, q] = ecken[j % 4], h = w / 2, id = R(), z = () => malerei(1, { id }), g = W.grob ? 4 : 14; for (const e of [-1, 1]) { unter(N, W.grob ? 2 : 6, g, (k, t) => { k = klemm(k, .001, 1); const x = (t * 2 - 1) * k; return G.p(s + h * x, bogen(j, x), q + e * h * k); }, { uv: (k, t) => [h * (t * 2 - 1) * k, e * h * k], z }); unter(N, W.grob ? 2 : 6, g, (k, t) => { k = klemm(k, .001, 1); const x = (t * 2 - 1) * k; return G.p(s + e * h * k, bogen(j, x), q + h * x); }, { uv: (k, t) => [e * h * k, h * (t * 2 - 1) * k], z }); }
+    if (j < T.n - 4) { const l = laeufe[j], v = [-l.u[1], l.u[0]], id2 = R(); unter(N, 1, g, (a, t) => { const x = t * 2 - 1; return G.p(l.a[0] + l.u[0] * l.L * a + v[0] * h * x, schraeg(j + 4, a) - DK - ST * x * x, l.a[1] + l.u[1] * l.L * a + v[1] * h * x); }, { uv: (a, t) => [(a - .5) * l.L, h * (t * 2 - 1)], z: () => malerei(5, { id: id2, halb: l.L / 2 }) }); } }
+  { const [a, b] = r.s, [c, d] = r.q; eck(N, [G.p(a, Yd, c), G.p(b, Yd, c), G.p(b, Yd, d), G.p(a, Yd, d)], [0, -1, 0], [[a, c], [b, c], [b, d], [a, d]].map(([s, q]) => [s - (a + b) / 2, q - (c + d) / 2]), malerei(3)); } // flache Decke über dem Ganzen
+
+  /* Böden und Stufen */
+  const ziegel = (a, b, c, d, h) => eck(B, [G.p(a, h, c), G.p(b, h, c), G.p(b, h, d), G.p(a, h, d)], OBEN, [[a, c], [b, c], [b, d], [a, d]], [0, 1, 0, .5, 0, .5, .2, 0]);
+  for (let j = 0; j <= T.n; j++) { const [s, q] = ecken[j % 4]; ziegel(s - w / 2, s + w / 2, q - w / 2, q + w / 2, y(j)); } ziegel(...auge.s, ...auge.q, y(0));
+  for (const { j, u, L, a, ya, yb } of laeufe) { const n = T.st, h = (yb - ya) / n, x = L / (n - 1), X = [0, 1, 2].map(i => G.U[i] * u[0] + G.N[i] * u[1]), Z = [0, 1, 2].map(i => -G.U[i] * u[1] + G.N[i] * u[0]), p = (l, hoch, v) => G.p(a[0] + u[0] * l - u[1] * v, hoch, a[1] + u[1] * l + u[0] * v);
+    for (let i = 0; i < n; i++) { const l = x * i, o = ya + h * (i + 1); eck(S, [p(l, o - h - .06, -w / 2), p(l, o - h - .06, w / 2), p(l, o - .02, w / 2), p(l, o - .02, -w / 2)], neg(X), [[0, 0], [w * .7, 0], [w * .7, h * .7], [0, h * .7]].map(v => [v[0] + j * .37 + i * .21, v[1]]), STEIN); const t = i < n - 1 ? x + .035 : .20; /* die letzte Platte liegt als Kante im Podest */
+      block(S, { h: [t / 2, .026, w / 2 + .02], A: [X, OBEN, Z], c: p(l - .035 + t / 2, o - .026 + (i < n - 1 ? 0 : .006), 0), r: .010, ecke: W.grob ? 0 : .004, rau: W.grob ? 0 : .003, rf: 3, zelle: W.grob ? 9 : .32, moos: 0, ton: .60 + R.pm(.10), id: R(), uvs: .6, warp: W.grob || i === n - 1 ? null : q => { q[1] -= .010 * Math.exp(-((q[2] / .30) ** 2)); return q; } }); } } // in der Mitte ausgetreten
+
+  /* Brüstungen um das Auge, darauf Steinplatten; in den Ecken Pfeiler mit kleinen Säulen, die die Gewölbe tragen */
+  for (const { j, u, L, a, ya, yb } of laeufe) { const innen = [0, 1].map(i => a[i] - 0), v = [-u[1], u[0]], zur = (auge.s[0] + auge.s[1]) / 2 * v[0] + (auge.q[0] + auge.q[1]) / 2 * v[1] - (innen[0] * v[0] + innen[1] * v[1]) > 0 ? 1 : -1, p = (l, h, n) => G.p(a[0] + u[0] * l + v[0] * zur * (w / 2 + n), h, a[1] + u[1] * l + v[1] * zur * (w / 2 + n)), hoch = l => misch(ya, yb, klemm(l / L)), nach = [0, 1, 2].map(i => (G.U[i] * v[0] + G.N[i] * v[1]) * zur), id = R(), z = () => malerei(2, { id, halb: L / 2 });
+    const band = (n, l0, l1, un, n2) => eck(N, [p(l0, un(l0), n), p(l1, un(l1), n), p(l1, hoch(l1) + bruest, n), p(l0, hoch(l0) + bruest, n)], n2, (q, i) => { const l = i === 0 || i === 3 ? l0 : l1; return [l - L / 2, i < 2 ? un(l) - hoch(l) : bruest]; }, z());
+    band(0, 0, L, l => hoch(l) - .2, neg(nach)); /* zum Lauf */ band(dick, dick, L - dick, l => j < 4 ? y(0) : hoch(l) - DK - ST, nach); /* zum Auge */ if (j >= 4) eck(N, [p(0, hoch(0) - DK - ST, 0), p(L, hoch(L) - DK - ST, 0), p(L, hoch(L) - DK - ST, dick), p(0, hoch(0) - DK - ST, dick)], [0, -1, 0], [[-L / 2, -.4], [L / 2, -.4], [L / 2, -.5], [-L / 2, -.5]], z());
+    const X = (() => { const A = p(0, ya, 0), C = p(L, yb, 0), d = [0, 1, 2].map(i => C[i] - A[i]), l = Math.hypot(...d); return d.map(x => x / l); })(), Z = nach, Y = [Z[1] * X[2] - Z[2] * X[1], Z[2] * X[0] - Z[0] * X[2], Z[0] * X[1] - Z[1] * X[0]], s = Y[1] < 0 ? -1 : 1; block(S, { h: [Math.hypot(L, yb - ya) / 2 - .02, .028, dick / 2 + .035], A: [X, Y.map(q => q * s), Z.map(q => q * s)], c: p(L / 2, (ya + yb) / 2 + bruest + .028, dick / 2), r: .014, ecke: W.grob ? 0 : .003, rau: W.grob ? 0 : .003, zelle: W.grob ? 9 : .3, moos: 0, ton: .70, id: .4, uvs: .6 }); }
+  { // Oben ist die Treppe zu Ende: Brüstung am letzten Podest, darunter die Stirn des Gewölbes
+    const s0 = auge.s[1], s1 = s0 + dick, [q0, q1] = [r.q[0], auge.q[0]], j = T.n, n = W.grob ? 4 : 14, X = Array.from({ length: n + 1 }, (_, i) => misch(q0, q1, i / n)), m = (q0 + q1) / 2, unten = q => y(j) - DK - ST * ((q - m) / (w / 2)) ** 2, z = malerei(2, { id: .7 }); for (let i = 0; i < n; i++) eck(N, [[X[i], unten(X[i])], [X[i + 1], unten(X[i + 1])], [X[i + 1], y(j) + bruest], [X[i], y(j) + bruest]].map(([q, h]) => G.p(s0, h, q)), neg(G.U), [[X[i], unten(X[i])], [X[i + 1], unten(X[i + 1])], [X[i + 1], y(j) + bruest], [X[i], y(j) + bruest]].map(([q, h]) => [q - m, h - y(j)]), z);
+    eck(N, [G.p(s1, y(j), q0), G.p(s1, y(j), q1), G.p(s1, y(j) + bruest, q1), G.p(s1, y(j) + bruest, q0)], G.U, [[-w / 2, 0], [w / 2, 0], [w / 2, bruest], [-w / 2, bruest]], z); eck(N, [G.p(s0, y(j) + bruest, q1), G.p(s1, y(j) + bruest, q1), G.p(s1, y(j), q1), G.p(s0, y(j), q1)], G.N, [[0, bruest], [dick, bruest], [dick, 0], [0, 0]], z); block(S, { h: [dick / 2 + .035, .028, w / 2], A: G.A, c: G.p((s0 + s1) / 2, y(j) + bruest + .028, m), r: .014, rau: .003, zelle: 9, moos: 0, ton: .7, id: .4, uvs: .6 }); }
+  const Q = [[auge.s[1], auge.q[0], -1, 1], [auge.s[0], auge.q[0], 1, 1], [auge.s[0], auge.q[1], 1, -1], [auge.s[1], auge.q[1], -1, -1]], PUTZ = [.1, 1, .05, .5, 0, .05, 0, 0], K = W.netz('fassade');
+  for (let j = 0; j <= T.n; j++) { const [s, q, a, b] = Q[j % 4], c = [s + a * dick / 2, q + b * dick / 2], un = j < 4 ? y(0) : y(j) - DK - ST - .02, ob = y(j) + bruest + .07; block(K, { h: [.095, (ob - un) / 2, .095], A: G.A, c: G.p(c[0], (un + ob) / 2, c[1]), r: .012, ecke: W.grob ? 0 : .002, rau: W.grob ? 0 : .003, zelle: W.grob ? 9 : .3, moos: 0, ton: .05, id: .4, uvs: .6 }); block(K, { h: [.125, .028, .125], A: G.A, c: G.p(c[0], ob + .025, c[1]), r: .012, rau: .002, zelle: 9, moos: 0, ton: .05, id: .4, uvs: .6 });
+    const f = ob + .053; if (ueber(j)) { const H = y(j + 4) - DK - ST - .02 - f; dreh(K, G.p(c[0], f, c[1]), [[.001, 0], [.088, 0], [.092, .025], [.074, .045], [.070, .062], [.062, .075], [.060, H * .45], [.054, H - .13], [.064, H - .12], [.056, H - .10], [.066, H - .07], [.094, H - .035], [.098, H], [.001, H]], W.grob ? 6 : 16, { uvs: 1, id: .4, z: () => PUTZ }); } else dreh(K, G.p(c[0], f, c[1]), [[.001, 0], [.055, 0], [.040, .02], [.038, .035], [.075, .07], [.088, .11], [.075, .15], [.040, .18], [.001, .185]], W.grob ? 6 : 16, { uvs: 1, id: .4, z: () => PUTZ }); }
+}

@@ -90,6 +90,7 @@ export const BRUNNENHAUS = { haus: '_6473882', a: [-10.44, -53.94], b: [-13.60, 
 /* Durchgänge und Lüftungen in Hauswänden: Punkt auf der Wand, Unterkante, Weite, Höhe, Bogenstich, Tiefe der Laibung */
 const auf = (a, b, s) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + (b[0] - a[0]) * s / l, a[1] + (b[1] - a[1]) * s / l]; }, HT = HOFTREPPE;
 export const DURCHGAENGE = [
+  { haus: '16394336', an: auf(HT.ecke, HT.nord, 11.9), y: HT.y[0], b: 1.5, h: 2.3, stich: .55, tief: 1.2 }, // vom Hof in den Flur vor der Dürnitz
   ...[1, 2].flatMap(i => [{ haus: '16394336', an: auf(HT.ecke, HT.nord, .87), y: HT.y[i], b: 1.14, h: 2.55, stich: .5, tief: .55 }, { haus: '08894066', an: auf(HT.ecke, HT.west, 1.6), y: HT.y[i], b: 1.3, h: 2.6, stich: .55, tief: .55 }]),
   { haus: '16394336', an: auf(HT.ecke, HT.nord, 8.1), y: HT.y[1], b: .98, h: 2.45, stich: .45, tief: .55 },
   { haus: '_6473882', an: auf(BRUNNENHAUS.a, BRUNNENHAUS.b, BRUNNENHAUS.tuer.s), y: 5.3, b: BRUNNENHAUS.tuer.b, h: BRUNNENHAUS.tuer.h, stich: .3, tief: .32 }, { haus: '_6473882', an: auf(BRUNNENHAUS.a, BRUNNENHAUS.b, 2.75), y: 7.62, b: .55, h: .5, stich: 0, tief: .32, gitter: true },

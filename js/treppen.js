@@ -16,7 +16,7 @@ const WEISS = [0, 1, .1, .5, 0, .12, 0, 0], GELB = [0, 1, .15, .5, 0, .6, 1, 0],
 const flach = (N, F, s0, s1, n0, n1, y, z, hoch = true, uvs = .6) => eck(N, [F.p(s0, y, n0), F.p(s1, y, n0), F.p(s1, y, n1), F.p(s0, y, n1)], [0, hoch ? 1 : -1, 0], [[s0, n0], [s1, n0], [s1, n1], [s0, n1]].map(q => q.map(v => v * uvs)), z);
 const wand = (N, F, poly, loch, n, z, um = false, uvs = 1) => streifen(poly, loch, Q => eck(N, Q.map(([s, y]) => F.p(s, y, n)), um ? neg(F.N) : F.N, Q.map(q => q.map(v => v * uvs)), z));
 /* Balken zwischen zwei Punkten im Raum; Q zeigt ungefähr in Richtung der Dicke b */
-const holm = (W, p, q, Q, b, d, ton = .4) => { const X = minus(q, p), l = Math.hypot(...X), x = X.map(v => v / l); Q = eins(minus(Q, x.map(v => v * punkt(Q, x)))); block(W.netz('holz'), { h: [l / 2, b / 2, d / 2], A: [x, Q, kreuz(x, Q)], c: [0, 1, 2].map(i => (p[i] + q[i]) / 2), r: .012, ecke: .010, rau: .005, rf: 3, zelle: W.grob ? 9 : .8, maser: 0, uvs: .62, moos: .12, ton: klemm(ton + (W.zuf() - .5) * .35), id: W.zuf() }); };
+export const holm = (W, p, q, Q, b, d, ton = .4, stoff = 'holz') => { const X = minus(q, p), l = Math.hypot(...X), x = X.map(v => v / l); Q = eins(minus(Q, x.map(v => v * punkt(Q, x)))); block(W.netz(stoff), { h: [l / 2, b / 2, d / 2], A: [x, Q, kreuz(x, Q)], c: [0, 1, 2].map(i => (p[i] + q[i]) / 2), r: .012, ecke: .010, rau: .005, rf: 3, zelle: W.grob ? 9 : .8, maser: 0, uvs: .62, moos: .12, ton: klemm(ton + (W.zuf() - .5) * .35), id: W.zuf() }); };
 // Schräges Band mit senkrechten Enden: Unterkante von (s0, y0) nach (s1, y1), Höhe h
 const band = (N, F, s0, y0, s1, y1, h, n0, n1, z, uvs = 1) => { const a = (Q, n, w) => eck(N, Q, n, w.map(q => q.map(v => v * uvs)), z), t = eins([-(y1 - y0) * F.U[0], s1 - s0, -(y1 - y0) * F.U[2]]), l = Math.hypot(s1 - s0, y1 - y0); a([F.p(s0, y0, n1), F.p(s1, y1, n1), F.p(s1, y1 + h, n1), F.p(s0, y0 + h, n1)], F.N, [[0, 0], [l, 0], [l, h], [0, h]]); a([F.p(s0, y0 + h, n0), F.p(s1, y1 + h, n0), F.p(s1, y1 + h, n1), F.p(s0, y0 + h, n1)], t, [[0, 0], [l, 0], [l, n1 - n0], [0, n1 - n0]]); a([F.p(s0, y0, n0), F.p(s1, y1, n0), F.p(s1, y1, n1), F.p(s0, y0, n1)], neg(t), [[0, 0], [l, 0], [l, n1 - n0], [0, n1 - n0]]); a([F.p(s0, y0, n0), F.p(s0, y0, n1), F.p(s0, y0 + h, n1), F.p(s0, y0 + h, n0)], neg(F.U), [[0, 0], [n1 - n0, 0], [n1 - n0, h], [0, h]]); a([F.p(s1, y1, n0), F.p(s1, y1, n1), F.p(s1, y1 + h, n1), F.p(s1, y1 + h, n0)], F.U, [[0, 0], [n1 - n0, 0], [n1 - n0, h], [0, h]]); };
 /* Geländer aus gedrehten Docken in einem Bogen; f: Höhe des Bodens über s */
@@ -115,6 +115,10 @@ export function tuerblatt(breit, hoch) {
   eisen([breit * .5, 1.45, -.072], .008, [breit * .52, .032, .008]); eisen([breit - .06, 1.45, -.084], .008, [.03, .055, .016]); // Riegelstange mit Kloben
   return W;
 }
+
+/* Der Balken vor der Laubentür, für sich allein gebaut (Ursprung in der Mitte, x längs), und die beiden Eisenhaken in der Wand, in denen er liegt */
+export function riegelbalken(lang) { const W = { netze: {}, netz: n => W.netze[n] || (W.netze[n] = new Netz(512)) }, E = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; block(W.netz('holz'), { h: [lang / 2, .062, .044], A: E, c: [0, 0, 0], r: .012, ecke: .005, rau: .005, rf: 3, bruch: 2, bt: .015, zelle: .4, maser: 0, uvs: .62, moos: 0, ton: .32, id: .47, saat: 8260 }); return W; }
+export function riegelhaken(b, ort, d, n) { const W = { netze: {}, netz: k => W.netze[k] || (W.netze[k] = new Netz(256)) }, A = [d, [0, 1, 0], n], eisen = (s, h, q, hh) => block(W.netz('laterne'), { h: hh, c: ort(s, h, q), A, r: .004, bruch: 0, rau: .002, ecke: .002 }); for (const v of [-1, 1]) { const s = v * (b / 2 + .14); eisen(s, 1.20, .006, [.030, .13, .006]); eisen(s, 1.165, .095, [.022, .010, .09]); eisen(s, 1.215, .184, [.022, .060, .008]); } return W; }
 
 /* ---- Ziehbrunnen im Hof: Steinkranz, Bohlendeckel, drei geschmiedete Stützen mit dem Seilrad ---- */
 export function brunnen(W) {

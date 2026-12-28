@@ -1,6 +1,6 @@
 // Schattenkarten (Sonne, Laub, Laternen) und Spiegelsonden. Die Burg steht still, darum wird nur neu gezeichnet, was beim Gehen in Reichweite kommt.
 import * as T from '../lib/three.module.js';
-import { SONNE, LATERNEN, hoehe } from './welt.js';
+import { SONNE, LATERNEN, hoehe, drinnen } from './welt.js'; import { RAUM, NARREN } from './raeume.js'; import { LAMPEN } from './glsl.js';
 import { sanft } from './zufall.js';
 import { PI, HIMMEL } from './glsl.js';
 import { U, SONNE_BREITE, SONNE_TIEFE, SONDEN } from './stoffe.js';
@@ -35,26 +35,28 @@ export function sonneNah(R, p, zeichneTiefe, groesse, sofort) { if (!sofort && n
   if (nah?.groesse !== groesse) { nah?.a.dispose(); nah?.b.dispose(); nah?.a.depthTexture.dispose(); nah?.b.depthTexture.dispose(); nah = { a: tiefenziel(groesse, groesse), b: tiefenziel(groesse / 2, groesse / 2), groesse }; U.tSonne.value = nah.a.depthTexture; U.tLaubT.value = nah.b.depthTexture; }
   const k = sonnenKamera(ort, SONNE_BREITE, SONNE_TIEFE, groesse / 2); U.mSonne.value.copy(M01).multiply(k.projectionMatrix).multiply(k.matrixWorldInverse); zeichneTiefe(k, nah.a, 'fest'); zeichneTiefe(k, nah.b, 'laub'); R.setRenderTarget(null); return true; }
 
-/* Laternen: Nur die fünf nächsten leuchten wirklich, jede mit eigenem Schattenwürfel. Die fünfte ist auf null geblendet, wenn die sechste sie ablöst. */
-export const PLATZ = Array.from({ length: 5 }, () => ({ l: null, an: 0 })); let wuerfelziel = null; const letzt = new T.Vector3(1e9, 0, 0);
+/* Laternen: Nur die nächsten zehn leuchten wirklich, jede mit eigenem Schattenwürfel. Die letzte ist auf null geblendet, wenn die nächste sie ablöst. */
+export const PLATZ = Array.from({ length: LAMPEN }, () => ({ l: null, an: 0 })); let wuerfelziel = null; const letzt = new T.Vector3(1e9, 0, 0);
 /* Etwas hat sich bewegt: Die Schattenwürfel in der Nähe gelten nicht mehr */
 export function laternenNeu(x, z, r) { for (const s of PLATZ) if (s.l && Math.hypot(s.l.p[0] - x, s.l.p[2] - z) < r) s.l = null; letzt.set(1e9, 0, 0); }
 export function laternen(R, p, zeichneTiefe) {
-  if (letzt.distanceToSquared(p) < .04) return; letzt.copy(p); const g = 384, l = LATERNEN.map(q => [Math.hypot(q.p[0] - p.x, q.p[1] - p.y, q.p[2] - p.z), q]).sort((a, b) => a[0] - b[0]), nahe = l.slice(0, 5), rand = l[5][0];
-  if (!wuerfelziel) { wuerfelziel = tiefenziel(g * 6, g * 5, true); R.setRenderTarget(wuerfelziel); R.clear(); wuerfelziel.scissorTest = true; U.tLat.value = wuerfelziel.depthTexture; }
+  if (letzt.distanceToSquared(p) < .04) return; letzt.copy(p); const g = 384, drin = drinnen(p.x, p.z, p.y), l = LATERNEN.map(q => [Math.hypot(q.p[0] - p.x, q.p[1] - p.y, q.p[2] - p.z) + (!!q.innen !== drin ? 9 : 0) + (drin && Math.abs(q.p[1] - p.y - .3) > 3.4 ? 5 : 0), q]) /* hinter Mauern und Decken zählt ein Licht weniger */.sort((a, b) => a[0] - b[0]), nahe = l.slice(0, LAMPEN), rand = l[LAMPEN][0];
+  if (!wuerfelziel) { wuerfelziel = tiefenziel(g * 6, g * LAMPEN, true); R.setRenderTarget(wuerfelziel); R.clear(); wuerfelziel.scissorTest = true; U.tLat.value = wuerfelziel.depthTexture; }
   const neu = nahe.filter(([, q]) => !PLATZ.some(s => s.l === q)); for (const [, q] of neu) { const i = PLATZ.findIndex(s => !nahe.some(([, e]) => e === s.l)); PLATZ[i].l = q; U.uLat.value[i].set(...q.p, q.r); const P = new T.Vector3(...q.p), pk = new T.PerspectiveCamera(2 * Math.atan(1.03) * 180 / Math.PI, 1, .12, 12);
     [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach((f, j) => { pk.position.copy(P); pk.up.set(...(j === 2 || j === 3 ? [0, 0, 1] : [0, 1, 0])); pk.lookAt(P.x + f[0], P.y + f[1], P.z + f[2]); pk.updateMatrixWorld(); wuerfelziel.viewport.set(j * g, i * g, g, g); wuerfelziel.scissor.copy(wuerfelziel.viewport); zeichneTiefe(pk, wuerfelziel, 'laterne'); }); }
   for (const [d, q] of nahe) PLATZ.find(s => s.l === q).an = 1 - sanft(rand * .72, rand * .99, d); if (neu.length) R.setRenderTarget(null);
 }
 
 /* Rundumblicke für Spiegelungen, je nach Rauheit vorgeweicht, in einem Atlas. Zwischen den beiden nächsten wird in etwa einer Sekunde übergeblendet. */
-const ORTE = [[131, 109], [114.5, 112.5], [97, 121.5], [76, 131], [54, 141], [34, 146], [30, 131], [50, 104], [64.5, 78], [55, 45], [39.4, 28.4], [28.5, 21.2], [12, 17], [-9, 33]];
+const ORTE = [[131, 109], [114.5, 112.5], [97, 121.5], [76, 131], [54, 141], [34, 146], [30, 131], [50, 104], [64.5, 78], [55, 45], [39.4, 28.4], [28.5, 21.2], [12, 17], [-9, 33],
+  ...[['flur', 10, -2.5], ['duernitz', 20.4, -12.2], ['kapelle', .6, -10.3], ['kueche', 6.9, -6.8], ['treppe', -8.2, -3.2], ['rittersaal', 1.5, -8], ['weisser', 19.5, -7.6], ['soeller', -3, -10.8], ['hofstube', -16.4, -4.2], ['kanzlei', -16.4, -4.2], ['zimmer', -16.4, -4.2], ['gewoelbe', -24.6, -6.4], ['schreibkabinett', -24.6, -6.4], ['kabinett', -24.6, -6.4],
+    ...[3, 11].map(j => ['narren', ...NARREN.ecken[j % 4], NARREN.y(j)])].map(([n, s, q, y]) => { const r = RAUM[n], p = r.l.p(s, q); return [p[0], -p[1], y ?? r.y]; })];
 export function sonden(R, zeichneWelt) {
   const g = 128, cu = new T.WebGLCubeRenderTarget(g, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), K = new T.CubeCamera(.1, 2500, cu), at = new T.WebGLRenderTarget(g * SONDEN, g * 5, { type: T.HalfFloatType, depthBuffer: false }); at.scissorTest = true;
   const uni = { tW: { value: cu.texture }, uR: { value: 0 } }, m = bildpass(`${PI}uniform samplerCube tW;uniform float uR;
 void main(){vec3 n=oktV(u);if(uR<.01){aus=vec4(min(textureLod(tW,n,0.).rgb,vec3(30.)),1.);return;}vec3 o=abs(n.y)<.9?vec3(0,1,0):vec3(1,0,0),x=normalize(cross(o,n)),y=cross(n,x);float a=uR*uR,g=0.;vec3 s=vec3(0.);
  for(int i=0;i<48;i++){float e=(float(i)+.5)/48.,f=fract(float(i)*.618034)*6.2832,ct=sqrt((1.-e)/(1.+(a*a-1.)*e)),st=sqrt(1.-ct*ct);vec3 h=x*cos(f)*st+y*sin(f)*st+n*ct,l=reflect(-n,h);float nl=dot(n,l);if(nl>0.){float d=ct*ct*(a*a-1.)+1.;d=a*a/(PI*d*d);float lod=.5*log2(6.*${g * g}./(48.*d*.25*4.+1e-3)/12.57)+1.;s+=min(textureLod(tW,l,clamp(lod,0.,6.)).rgb,vec3(20.))*nl;g+=nl;}}aus=vec4(s/max(g,.001),1.);}`, uni);
-  U.uSonde.value = 1; ORTE.forEach(([x, z], i) => { K.position.set(x, hoehe(x, z) + 1.7, z); K.updateMatrixWorld(); zeichneWelt(K, K.position); for (let r = 0; r < 5; r++) { uni.uR.value = r / 4; at.viewport.set(i * g, r * g, g, g); at.scissor.copy(at.viewport); zeichne(R, m, at); } }); U.uSonde.value = 0; U.tSonden.value = at.texture; cu.dispose(); R.setRenderTarget(null);
+  U.uSonde.value = 1; ORTE.forEach(([x, z, y], i) => { K.position.set(x, y === undefined ? hoehe(x, z) + 1.7 : y + 1.6, z); K.updateMatrixWorld(); zeichneWelt(K, K.position); for (let r = 0; r < 5; r++) { uni.uR.value = r / 4; at.viewport.set(i * g, r * g, g, g); at.scissor.copy(at.viewport); zeichne(R, m, at); } }); U.uSonde.value = 0; U.tSonden.value = at.texture; cu.dispose(); R.setRenderTarget(null);
 }
 const blende = { a: -1, b: -1, f: 0 };
-export function sondeWaehlen(p, dt) { let n = 0, d = 1e9; ORTE.forEach(([x, z], i) => { const q = Math.hypot(x - p.x, z - p.z) - (i === blende.a ? 1.5 : 0); if (q < d) { d = q; n = i; } }); const B = blende; if (B.a < 0 || !dt) Object.assign(B, { a: n, b: n, f: 0 }); else if (n === B.a) B.f = Math.max(0, B.f - dt); else if (n === B.b && B.b !== B.a) { B.f += dt; if (B.f >= 1) { B.a = B.b; B.f = 0; } } else if (B.f <= .02) { B.b = n; B.f = .021; } else B.f = Math.max(0, B.f - dt * 2); U.uSondK.value.set(B.a, B.b, B.f); }
+export function sondeWaehlen(p, dt) { let n = 0, d = 1e9; const drin = drinnen(p.x, p.z, p.y); ORTE.forEach(([x, z, y], i) => { if ((y !== undefined) !== drin) return; const q = Math.hypot(x - p.x, z - p.z, y === undefined ? 0 : (y + 1.6 - p.y) * 2.5) - (i === blende.a ? 1.5 : 0); if (q < d) { d = q; n = i; } }); const B = blende; if (B.a < 0 || !dt) Object.assign(B, { a: n, b: n, f: 0 }); else if (n === B.a) B.f = Math.max(0, B.f - dt); else if (n === B.b && B.b !== B.a) { B.f += dt; if (B.f >= 1) { B.a = B.b; B.f = 0; } } else if (B.f <= .02) { B.b = n; B.f = .021; } else B.f = Math.max(0, B.f - dt * 2); U.uSondK.value.set(B.a, B.b, B.f); }

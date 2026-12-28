@@ -1,13 +1,15 @@
 // Ein großer Shader für alles, was in der Welt steht. Je Stoff ein #define, damit nur bezahlt wird, was gebraucht wird.
 import * as T from '../lib/three.module.js';
-import { PI, HIMMEL, DUNST, LICHT } from './glsl.js';
+import { PI, HIMMEL, DUNST, LICHT, LAMPEN } from './glsl.js';
 
 export const U = {}; // gemeinsame Uniforms, von allen Materialien geteilt
-export const SONNE_BREITE = 58, SONNE_TIEFE = 260, SONDEN = 14; // nahe Schattenkarte in Metern; Zahl der Spiegelsonden
+export const SONNE_BREITE = 58, SONNE_TIEFE = 260, SONDEN = 30; // nahe Schattenkarte in Metern; Zahl der Spiegelsonden
 
 const BREIT = `#define SONNE_BREITE ${SONNE_BREITE}.
 #define SONNE_TIEFE ${SONNE_TIEFE}.
 #define SONDEN ${SONDEN}.
+#define LAMPEN ${LAMPEN}
+#define TAG .85 // so hell sind die Scheiben von innen
 #define GISTOSS 1.1
 `;
 // Bei der Waffe wird der Sonnenschatten je Eckpunkt berechnet: ganz nah am Auge sähe man sonst das Korn der weichen Schatten.
@@ -76,7 +78,7 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*p;
 #endif
 #ifdef LEICHT
- {vec3 n=normalize(vN);if(dot(n,cameraPosition-p.xyz)<0.)n=-n;vSs=sonneKurz(p.xyz,uSonne*3.);float lam;vUm=gi(p.xyz,n,lam);vUm+=uWarm*lam*uLatF[0].y;for(int k=0;k<5;k++){vec3 l=uLat[k].xyz-p.xyz;float d2=dot(l,l),r=uLat[k].w;if(d2<r*r){float ab=1.-pow(sqrt(d2)/r,4.);vUm+=uWarm*uLatF[k].x*ab*ab/(d2+.75)*(.25+.75*max(dot(n,l)/sqrt(d2),0.))*latS(k,p.xyz,n)*wesenL(k,p.xyz,n);}}}
+ {vec3 n=normalize(vN);if(dot(n,cameraPosition-p.xyz)<0.)n=-n;vSs=sonneKurz(p.xyz,uSonne*3.);float lam;vUm=gi(p.xyz,n,lam);vUm+=uWarm*lam*uLatF[0].y;for(int k=0;k<LAMPEN;k++){vec3 l=uLat[k].xyz-p.xyz;float d2=dot(l,l),r=uLat[k].w;if(d2<r*r){float ab=1.-pow(sqrt(d2)/r,4.);vUm+=uWarm*uLatF[k].x*ab*ab/(d2+.75)*(.25+.75*max(dot(n,l)/sqrt(d2),0.))*latS(k,p.xyz,n)*wesenL(k,p.xyz,n);}}}
 #endif
 }`;
 
@@ -86,14 +88,14 @@ float moosM=0.,deck=1.;
 void moosig(float h,float off,float auf,vec4 g,vec4 m,float s){float n=vD.z*.95+auf*.16+(1.-off)*.55+(m.g-.5)*.95+(g.b-.5)*1.1-h*.55-.66;n+=.20;moosM=smoothstep(.0,.40,n)*s;if(moosM<.004)return;vec3 a=abs(N0);vec2 u=a.y>.6?vP.xz:a.x>a.z?vP.zy:vP.xy;vec4 t=texture(tM,u*1.35);
  vec3 c=mix(vec3(.038,.050,.018),vec3(.105,.112,.034),g.r*.6+m.b*.4)*t.g/.13;c=mix(c,vec3(.10,.082,.045)*t.g/.13,smoothstep(.45,.75,m.r)*.6);farbe=mix(farbe,c*mix(.45,1.15,t.a),moosM);rau=mix(rau,.96,moosM);N=normalize(mix(N,beule(N0,(moosM*.6+t.a*.5)*.03,1.),moosM*.85));ao*=mix(1.,mix(.6,1.,t.a),moosM);}
 void nassen(float h,float off,float auf,vec4 g,vec4 m,float s){float platz=0.;
- float film=smoothstep(.30,.72,m.r*.55+g.a*.55+auf*.30-h*.32+platz*.5-.12)*s*uNass*mix(1.,.25,moosM);float feucht=klemm(uNass*s*(.45+.4*auf+.35*g.g+platz*.4));
+ float film=smoothstep(.30,.72,m.r*.55+g.a*.55+auf*.30-h*.32+platz*.5-.12)*s*nassH*mix(1.,.25,moosM);float feucht=klemm(nassH*s*(.45+.4*auf+.35*g.g+platz*.4));
  farbe*=mix(1.,.50,feucht*(1.-moosM*.5));rau=mix(rau,mix(.42,.13,film),film*.95);N=normalize(mix(N,N0,film*.62));
- float pf=smoothstep(.25,.62,vE.x+(m.g-.5)*.35-h*.22)*step(.5,N0.y+vE.x*.3)*uNass;if(pf>.01){farbe*=mix(1.,.55,pf);vec3 w=normalize(vec3((m.rg-.5)*.012,1.).xzy);N=normalize(mix(N,w,pf));rau=mix(rau,.045,pf);ao=mix(ao,1.,pf*.7);}}
+ float pf=smoothstep(.25,.62,vE.x+(m.g-.5)*.35-h*.22)*step(.5,N0.y+vE.x*.3)*nassH;if(pf>.01){farbe*=mix(1.,.55,pf);vec3 w=normalize(vec3((m.rg-.5)*.012,1.).xzy);N=normalize(mix(N,w,pf));rau=mix(rau,.045,pf);ao=mix(ao,1.,pf*.7);}}
 `;
 
 const FRAG = `precision highp float; precision highp int;
 in vec3 vP,vN; in vec2 vU; in vec4 vD,vE; layout(location=0) out vec4 aus;
-uniform sampler2D tF,tN,tM; uniform float uNass,uSonde; uniform vec2 uBild; uniform sampler2D tAO;
+uniform sampler2D tF,tN,tM; uniform float uNass,uSonde;float nassH,drin; uniform vec2 uBild; uniform sampler2D tAO;
 ${PI}${HIMMEL}${DUNST}
 ${BREIT}${LICHT}
 #if defined(WAFFE)||defined(LEICHT)
@@ -130,6 +132,7 @@ void main(){
 #ifdef ZWEI
  if(!gl_FrontFacing)N0=-N0;
 #endif
+ drin=innen(vP+N0*.45);nassH=uNass*(1.-drin);
  N=N0;metall=0.;ao=1.;durch=0.;glut=vec3(0.);rau=.8;farbe=vec3(.5);float sao=1.;if(uSonde<.5)sao=aoHol();
  stoff();
  float nv=max(dot(N,V),.02);
@@ -155,10 +158,13 @@ void main(){
 #ifdef LEICHT
  licht+=vUm*ao*sao;glanz+=vUm*ao*sao*.05;
 #elif !defined(FERN)
- for(int k=0;k<5;k++){vec3 l=uLat[k].xyz-vP;float d2=dot(l,l),r=uLat[k].w;if(d2>r*r)continue;float d=sqrt(d2);l/=d;float n=dot(N,l),w=durch>0.?.4:0.;if(n<=0.&&w==0.)continue;float ab=klemm(1.-pow(d/r,4.));ab*=ab/(d2+.75);float s=latS(k,vP,N0)*wesenL(k,vP,N0);vec3 S=uWarm*uLatF[k].x*ab*s;n=max(n,0.);
+ for(int k=0;k<LAMPEN;k++){vec3 l=uLat[k].xyz-vP;float d2=dot(l,l),r=uLat[k].w;if(d2>r*r)continue;float d=sqrt(d2);l/=d;float gr=.20/(d+.25),n=(dot(N,l)+gr)/(1.+gr),w=durch>0.?.4:0.;if(n<=0.&&w==0.)continue;float ab=klemm(1.-pow(d/r,4.));ab*=ab/(d2+.75);float s=latS(k,vP,N0)*wesenL(k,vP,N0);vec3 S=uWarm*uLatF[k].x*ab*s;n=max(n,0.);
   licht+=S*(n+w*.5);vec3 H=normalize(V+l);float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.);glanz+=S*n*D_GGX(nh,max(a,.012))*V_S(nv,n,a)*(F0+(1.-F0)*pow(klemm(1.-vh),5.))*PI;}
  float lam;vec3 G=gi(vP,N,lam);ao*=sao;licht+=(G+uWarm*lam*uLatF[0].y)*ao;
  vec3 rf=reflect(-V,N);rf=normalize(mix(rf,N,a*a));float lr=lam,frei=.8;vec3 sp=sonde(vP,rf,rau);if(uGuete>.5){vec3 Gr=gi(vP,rf,lr);frei=klemm(dot(Gr,vec3(.33))/(dot(sonde(vP,rf,1.),vec3(.33))+.02)*.85);}float so=klemm(pow(nv+ao,exp2(-16.*a-1.))-1.+ao);
+#if defined(MENSCH)||defined(WAFFE)
+ {float l2,w=drin;vec3 s1=sonde(vP,rf,1.),G1=gi(vP,rf,l2);G1+=uWarm*l2*uLatF[0].y;sp*=mix(vec3(1.),min(G1/(s1+.02),vec3(3.)),w);sp=mix(sp,vec3(dot(sp,vec3(.33,.5,.17)))*vec3(1.06,1.,.88),.9*w);} // drinnen spiegelt das Eisen den Kerzenschein, nicht den Nachthimmel
+#endif
  vec2 e=dfg(nv,rau);sp*=mix(frei,1.,metall*.35);
 #if !defined(BLATT)&&!defined(WAFFE)
  if(rau<.34){vec4 sr=spiegel(vP+N0*.01,rf,rau);sp=mix(sp,sr.rgb,sr.a*smoothstep(.34,.2,rau));}
@@ -198,11 +204,11 @@ void stoff(){ vec4 g=R3(vP*.085),m=R3(vP*.47),k=R3(vP*2.1),f=R3(vP*8.3);vec2 u=v
   fassade: `
 // Verputzte Wand. vE.y: 0 weiß, .6 gelb wie im Innenhof, 1 Fensterrahmen; vE.z: aufgemalte Quader
 void stoff(){ vec4 g=R3(vP*.085),m=R3(vP*.6),k=R3(vP*3.1),l=R3(vec3(vP.x*1.7,vP.y*.13,vP.z*1.7));vec2 u=vU*.5,u2=mat2(.8,-.6,.6,.8)*vU*.41+.37;vec4 t=texture(tF,u),n=texture(tN,u),t2=texture(tF,u2),n2=texture(tN,u2);float w=smoothstep(.4,.6,g.g+(t.a-t2.a)*.25);t=mix(t,t2,w);n=mix(n,n2,w);
- float b=ueber(vP),px=max(length(dFdx(vU)),length(dFdy(vU)));float gelb=smoothstep(.3,.5,vE.y),rahm=step(.9,vE.y);vec3 c=mix(mix(vec3(.55,.535,.49),vec3(.62,.61,.57),g.r),mix(vec3(.56,.395,.165),vec3(.63,.475,.225),g.r),gelb);c=mix(c,vec3(.45,.35,.19),rahm);
+ float b=drin>.5?vP.y-5.3:ueber(vP+vec3(N0.x,0.,N0.z)*1.1),/* der Boden vor der Wand, nicht der unter dem Haus */px=max(length(dFdx(vU)),length(dFdy(vU)));float gelb=smoothstep(.3,.5,vE.y),rahm=step(.9,vE.y);vec3 c=mix(mix(vec3(.55,.535,.49),vec3(.62,.61,.57),g.r),mix(vec3(.56,.395,.165),vec3(.63,.475,.225),g.r),gelb);c=mix(c,vec3(.45,.35,.19),rahm);
  if(vE.z>.5){float nahe=1.-smoothstep(.02,.09,px),H=.46,r=floor(b/H),L=.92,x=vU.x/L+mod(r,2.)*.5;vec2 q=vec2(fract(x)*L,fract(b/H)*H),e=min(q,vec2(L,H)-q);float d=min(e.x,e.y),un=smoothstep(4.65,4.5,b),li=(1.-smoothstep(.012,.020+px,d)),fe=smoothstep(.05,.062+px,d);vec4 z=R3(vec3(floor(x)*.17,r*.13,.3));
   vec3 q1=c*mix(1.12,1.12-.30*fe*mix(.75,1.15,k.g),nahe*.9+.1)*mix(.90,1.08,z.r);q1=mix(q1,c*.62,li*nahe*.8);c=mix(c*1.04,q1,un);float bd=smoothstep(4.42,4.48,b)*smoothstep(4.80,4.74,b);c=mix(c,c*.80,bd*.7);}
- float alt=smoothstep(.50,.78,g.b*.6+m.b*.4);farbe=c*mix(vec3(1.),t.rgb/vec3(.5,.49,.45),mix(.12,.50,alt))*mix(.86,1.08,m.g);float rand=vD.y,fuss=smoothstep(1.1,.0,b+(m.r-.5)*1.1);farbe*=mix(vec3(.5,.46,.40),vec3(1.),smoothstep(.1,.75,rand+m.r*.4-.2));farbe*=mix(vec3(1.),vec3(.60,.57,.50),fuss*.85);farbe*=mix(vec3(1.),vec3(.66,.63,.56),smoothstep(.52,.85,l.r)*.55);
- mat3 M=tbn(N0,vU);N=normalize(M*vec3((n.xy*2.-1.)*mix(.30,.8,alt),1.));rau=mix(.90,.62,smoothstep(.5,.8,l.r)*uNass*.7);ao=mix(.55,1.,rand);nassen(t.a,1.,N0.y,g,m,.30*fuss+.08);}`,
+ float alt=smoothstep(.50,.78,g.b*.6+m.b*.4);farbe=c*mix(vec3(1.),t.rgb/vec3(.5,.49,.45),mix(.12,.50,alt))*mix(.86,1.08,m.g);float rand=vD.y,fuss=smoothstep(1.1,.0,b+(m.r-.5)*1.1);farbe*=mix(vec3(.5,.46,.40),vec3(1.),smoothstep(.1,.75,rand+m.r*.4-.2));farbe*=mix(vec3(1.),vec3(.60,.57,.50),fuss*.85);farbe*=mix(vec3(1.),vec3(.66,.63,.56),smoothstep(.52,.85,l.r)*mix(.12,.55,nassH));/* Schlieren vom Regen, drinnen kaum */
+ mat3 M=tbn(N0,vU);N=normalize(M*vec3((n.xy*2.-1.)*mix(.30,.8,alt),1.));rau=mix(.90,.62,smoothstep(.5,.8,l.r)*nassH*.7);ao=mix(.55,1.,rand);nassen(t.a,1.,N0.y,g,m,.30*fuss+.08);}`,
   ziegeldach: `
 // Mönch und Nonne: Reihen aus Hohlziegeln. vU.x quer, vU.y die Schräge hinab
 void stoff(){ vec4 g=R3(vP*.10),m=R3(vP*.55),k=R3(vP*2.7);float px=max(length(dFdx(vU)),length(dFdy(vU))),nahe=1.-smoothstep(.03,.12,px);vec2 q=vec2(vU.x/.20,vU.y/.33);float sp=floor(q.x);q.y+=fract(sp*.61803)*.10;float r=floor(q.y),x=fract(q.x)-.5,y=fract(q.y);vec4 w=R3(vec3(sp*.137+.05,r*.173,.4)),w2=R3(vec3(sp*.031,r*.29+.3,.8));
@@ -258,7 +264,7 @@ void stoff(){ vec4 t=texture(tF,vU),n=texture(tN,vU);vec4 g=R3(vP*.35),m=R3(vP*1
   putz: `
 void stoff(){ vec4 g=R3(vP*.17),m=R3(vP*.8);vec2 u=vU,u2=mat2(.8,-.6,.6,.8)*vU*.83+.37;vec4 t=texture(tF,u),n=texture(tN,u),t2=texture(tF,u2),n2=texture(tN,u2);float w=smoothstep(.4,.6,g.g+(t.a-t2.a)*.25);t=mix(t,t2,w);n=mix(n,n2,w);
  float ton=vE.y;vec3 pal=mix(vec3(.42,.355,.265),vec3(.47,.43,.36),smoothstep(.2,.6,ton));pal=mix(pal,vec3(.50,.36,.25),smoothstep(.7,.9,ton));farbe=pal*mix(vec3(1.),t.rgb/vec3(.5,.49,.45),.8)*mix(.75,1.15,g.r);
- float rand=vD.y;farbe*=mix(vec3(.42,.38,.33),vec3(1.),smoothstep(.1,.75,rand+m.r*.4-.2));mat3 M=tbn(N0,vU);vec3 q=vec3((n.xy*2.-1.)*1.1,1.);N=normalize(M*q);rau=.88;ao=mix(.55,1.,rand);vec4 l=R3(vec3(vP.x*1.9,vP.y*.16,vP.z*1.9));farbe*=mix(vec3(1.),vec3(.52,.49,.43),smoothstep(.52,.85,l.r)*.75);farbe*=mix(1.,.8,smoothstep(.45,.8,m.b));rau=mix(rau,.6,smoothstep(.5,.8,l.r)*uNass);}`,
+ float rand=vD.y;farbe*=mix(vec3(.42,.38,.33),vec3(1.),smoothstep(.1,.75,rand+m.r*.4-.2));mat3 M=tbn(N0,vU);vec3 q=vec3((n.xy*2.-1.)*1.1,1.);N=normalize(M*q);rau=.88;ao=mix(.55,1.,rand);vec4 l=R3(vec3(vP.x*1.9,vP.y*.16,vP.z*1.9));farbe*=mix(vec3(1.),vec3(.52,.49,.43),smoothstep(.52,.85,l.r)*.75);farbe*=mix(1.,.8,smoothstep(.45,.8,m.b));rau=mix(rau,.6,smoothstep(.5,.8,l.r)*nassH);}`,
   wiese: `
 void stoff(){ vec4 t=texture(tF,vU),n=texture(tN,vU),o=texture(tM,vP.xz*.9);vec4 g=R3(vP*.13),m=R3(vP*.6);float w=smoothstep(.3,.62,g.g*.6+m.r*.5+(o.a-t.a)*.3);farbe=mix(t.rgb*.6,mix(vec3(.10,.10,.035),vec3(.13,.085,.03),g.b)*o.g/.12,w);farbe*=mix(.6,1.2,m.b);mat3 M=tbn(N0,vU);N=normalize(M*vec3((n.xy*2.-1.)*1.2,1.));rau=.95;}`,
   blatt: `
@@ -272,7 +278,7 @@ void stoff(){vec3 a=mix(vec3(.045,.075,.018),vec3(.15,.125,.04),vE.y*.8);farbe=a
 void stoff(){ vec4 t=texture(tF,vU),n=texture(tN,vU);vec4 g=R3(vP*.23),m=R3(vP*1.1);farbe=t.rgb*mix(vec3(.55,.5,.46),vec3(.85,.8,.72),g.r);mat3 M=tbn(N0,vU);vec3 q=vec3((n.xy*2.-1.)*1.4,.9);N=normalize(M*q);rau=mix(.6,.95,n.b);ao=mix(.35,1.,t.a);moosig(t.a,1.,N0.y+.25+N0.z*.2,g,m,1.);nassen(t.a,1.,.2,g,m,.8);}`,
   tuch: `
 void stoff(){ vec2 u=vU*vec2(120.,105.);vec4 g=R3(vP*1.1),m=R3(vP*4.7),k=R3(vP*13.);u+=(m.rg-.5)*2.2;vec2 z=floor(u);vec2 w=sin(u*3.14159);float f=w.x*w.y,fern=klemm(1.6-length(fwidth(u))),fa=R3(vec3(z.x*.137,z.y*.011,.2)).r+R3(vec3(z.x*.013,z.y*.151,.7)).g-1.;
- farbe=mix(vec3(.135,.095,.055),vec3(.235,.175,.105),g.r*.6+m.b*.4)*(1.+fa*.9*max(fern,.25))*(1.+f*.30*fern)*mix(.30,1.1,vD.y);mat3 M=tbn(N0,vU);N0=beule(N0,(m.r-.5)*.030+(k.g-.5)*.006,1.);N=normalize(N0+M*vec3(cos(u.x*3.14159)*w.y*.34*fern,cos(u.y*3.14159)*w.x*.34*fern,0.));rau=.95;ao=mix(.35,1.,vD.y)*mix(.7,1.,.5+.5*f*fern);float na=smoothstep(.62,.30,vD.x+(g.g-.5)*.5)*uNass;farbe*=mix(1.,.50,na);if(vE.z>.5){farbe=vec3(.16,.12,.07)*(.6+.5*w.x);}}`,
+ farbe=mix(vec3(.135,.095,.055),vec3(.235,.175,.105),g.r*.6+m.b*.4)*(1.+fa*.9*max(fern,.25))*(1.+f*.30*fern)*mix(.30,1.1,vD.y);mat3 M=tbn(N0,vU);N0=beule(N0,(m.r-.5)*.030+(k.g-.5)*.006,1.);N=normalize(N0+M*vec3(cos(u.x*3.14159)*w.y*.34*fern,cos(u.y*3.14159)*w.x*.34*fern,0.));rau=.95;ao=mix(.35,1.,vD.y)*mix(.7,1.,.5+.5*f*fern);float na=smoothstep(.62,.30,vD.x+(g.g-.5)*.5)*nassH;farbe*=mix(1.,.50,na);if(vE.z>.5){farbe=vec3(.16,.12,.07)*(.6+.5*w.x);}}`,
   wasser: `
 void stoff(){vec2 p=vP.xz;vec3 a=vec3(p*.9,uZeit*.05),b=vec3(p*2.7+.5,uZeit*.11);vec2 k=(R3(a).rg-.5)*.0011+(R3(b).ba-.5)*.00025;N=normalize(vec3(k.x,1.,k.y));farbe=vec3(0.);rau=.03;}`,
   ruestung: `
@@ -298,9 +304,10 @@ void stoff(){ vec4 t=texture(tF,vU*1.5),n=texture(tN,vU*1.5);vec4 m=R3(vP*2.1);f
   glas: `
 // Bleiverglasung mit Rauten; dahinter Kerzenlicht, jede Scheibe sitzt etwas anders schief
 void stoff(){ vec2 u=vU*vec2(8.5,6.2);vec2 r=vec2(u.x+u.y,u.x-u.y);vec2 z=floor(r),f=fract(r)-.5;float blei=smoothstep(.40,.45,max(abs(f.x),abs(f.y)));vec4 w=R3(vec3(z*.137,vD.w*7.));mat3 M=tbn(N0,vU);vec2 k=(w.rg-.5)*.22+f*.10;N=normalize(M*vec3(k,1.));rau=mix(.06,.5,blei);
- float hell=vE.y;vec4 q=R3(vec3(vU*.5,vD.w*5.));float vor=smoothstep(.25,.6,q.r+.15);farbe=mix(vec3(.012,.014,.016),vec3(.03),blei);vec3 warm=mix(vec3(1.,.36,.075),vec3(1.,.52,.17),w.b);glut=warm*hell*hell*(1.-blei*.96)*mix(.5,1.5,w.a)*mix(.3,1.,vor)*1.5*uLatF[1].y;}`,
+ float hell=vE.y;vec4 q=R3(vec3(vU*.5,vD.w*5.));float vor=smoothstep(.25,.6,q.r+.15);farbe=mix(vec3(.012,.014,.016),vec3(.03),blei);vec3 warm=mix(vec3(1.,.36,.075),vec3(1.,.52,.17),w.b);glut=warm*hell*hell*(1.-blei*.96)*mix(.5,1.5,w.a)*mix(.3,1.,vor)*1.5*uLatF[1].y;if(vE.z>.3){vec3 d=-V;glut+=mix(himmelGrund(normalize(vec3(d.x,max(d.y,.04),d.z))),vec3(.62,.64,.68),.45)*vec3(.93,1.,.90)*TAG*(1.-blei)*mix(.72,1.12,w.a)*mix(.42,1.,smoothstep(-.35,.10,d.y));}/* von innen: Tageslicht, unten durchs Tal gedämpft */}`,
   flamme: `
-void stoff(){farbe=vec3(.02);rau=.15;if(vE.z>.5){glut=mix(vec3(6.,2.1,.45),vec3(16.,9.,3.2),smoothstep(.0,.6,vD.x))*uLatF[1].y;}
+void stoff(){farbe=vec3(.02);rau=.15;if(vE.z>.5&&vE.z<.8){vec4 g=R3(vP*3.1+vec3(0.,uZeit*.03,0.)),k=R3(vP*11.);float h=smoothstep(.36,.70,g.r*.55+k.g*.45)*(.75+.25*sin(uZeit*2.3+g.b*20.));glut=mix(vec3(.10,.008,.001),vec3(6.5,1.35,.14),h*h)*uLatF[1].y;farbe=vec3(.035,.03,.028)*k.r;rau=.95;}
+ else if(vE.z>.5){glut=mix(vec3(6.,2.1,.45),vec3(16.,9.,3.2),smoothstep(.0,.6,vD.x))*uLatF[1].y;}
  else{vec4 w=R3(vec3(vU*.9,vD.w*3.));float ru=smoothstep(.30,.0,min(min(vU.x,1.-vU.x)*1.2,min(vU.y,1.-vU.y)));glut=mix(vec3(1.,.27,.035),vec3(1.,.42,.10),exp(-pow(length((vU-vec2(.5,.40))*vec2(1.5,1.3))*2.6,2.)))*(.42+4.6*exp(-pow(length((vU-vec2(.5,.40))*vec2(1.7,1.3))*2.5,2.)))*uLatF[1].y*mix(.65,1.25,w.r)*(1.-ru*.55);farbe=vec3(.02,.016,.012);rau=.22+.3*w.g;}}`,
   zombie: `
 uniform sampler2D tL;
@@ -333,6 +340,87 @@ void stoff(){
  else{farbe=mix(vec3(.21,.195,.165),vec3(.055,.045,.038),smoothstep(.45,.6,R3(vec3(vU.x*3.,vD.w*4.,.3)).r))*(.6+.6*abs(sin(vU.x*140.+vU.y*18.)));rau=.8;durch=.3;}
  if(uWeg>0.)farbe=mix(vec3(.014,.012,.010),farbe,smoothstep(.0,.09,z+(1.-klemm(vR.y/1.7))*.12-uWeg*1.05+.02));
 }`,
+  fresko: `
+// Wandmalerei der Narrentreppe und der Kabinette. vU: Meter neben der Mitte des Feldes und über dem Boden (bei Läufen über der Schräge); vD.x: so viel höher steht die Figur, vD.z: halbe Breite, vD.w: Zufall; vE.x: Figur (ab 10 keine), vE.z: Art, vE.w: gespiegelt
+const vec4 PLATZ[10]=vec4[10](vec4(0.,0.,1.,1.),vec4(1.,0.,1.,1.),vec4(2.,0.,1.,1.),vec4(3.,0.,1.,1.),vec4(0.,1.,1.,1.),vec4(1.,1.,1.,1.),vec4(2.,1.,1.,1.),vec4(3.,1.,1.,1.),vec4(0.,2.,2.,.92),vec4(2.,2.,2.,.90));
+vec2 px2,py2;float px;
+vec4 figur(vec2 p,int i,float weich){vec4 q=PLATZ[i];vec2 m=vec2(q.w/.95,q.w/1.90),v=vec2(p.x*m.x/q.z+.5,(p.y+.04)*m.y);if(any(lessThan(v,vec2(.004)))||any(greaterThan(v,vec2(.996))))return vec4(0.);vec2 u=vec2((q.x+v.x*q.z)*.25,1.-(q.y+1.-v.y)/3.),s=vec2(m.x*.25,m.y/3.)*weich;return textureGrad(tF,u,px2*s,py2*s);}
+float strich(float d,float b){return 1.-smoothstep(b,b+px*1.2,abs(d));}
+// Eine eingerollte Ranke um d mit Blättern und einer Blüte in der Mitte
+void ranke(inout vec3 c,vec2 d,float R,float h,vec3 f){float r=length(d)+1e-4;if(r>R*1.25)return;float a=atan(d.y,d.x*h),l=log2(r/R),t=fract(l*.62-a/6.28319),e=abs(t-.5)*r*1.1,b=.0022+.0075*pow(r/R,1.5),w=smoothstep(R*1.05,R*.92,r);float m=(1.-smoothstep(b,b+px*1.2,e))*w,z=a*7.+l*9.,bl=1.-smoothstep(.9,1.,length(vec2((fract(z/6.28319)-.5)*2.1,(t-.5-sign(t-.5)*.13)*r*(12.+.35/R))));bl*=step(R*.32,r)*smoothstep(R*1.25,R*1.1,r);c=mix(c,f*1.15,bl*.85);c=mix(c,f*.8,m*.9);float bt=R*(.17+.05*cos(a*5.));c=mix(c,vec3(.38,.085,.05),(1.-smoothstep(bt,bt+px,r))*.95);c=mix(c,vec3(.60,.42,.14),1.-smoothstep(R*.06,R*.06+px,r));}
+// Grotesken: Stängel in der Mitte, Ranken spiegelgleich zu beiden Seiten
+vec3 groteske(vec2 p,vec3 c,float g){vec2 q=vec2(abs(p.x),mod(p.y,.48)-.24);vec3 gr=vec3(.14,.17,.075),ro=vec3(.34,.095,.055),oc=vec3(.44,.25,.075);ranke(c,q-vec2(.115,-.095)*g,.105*g,1.,gr);ranke(c,q-vec2(.125,.115)*g,.090*g,-1.,oc);float s=strich(q.x,.004);c=mix(c,gr,s*.8);float k=length(vec2(q.x,mod(q.y+.08,.16)-.08)*vec2(1.,.75));c=mix(c,ro,(1.-smoothstep(.013,.013+px,k))*.9);return c;}
+void stoff(){ vec4 g=R3(vP*.085),m=R3(vP*.6),k=R3(vP*3.1);px2=dFdx(vU);py2=dFdy(vU);px=max(length(px2),length(py2));vec2 p=vU;int art=int(vE.z*10.+.5),fi=int(vE.x*16.+.5);float B=vD.z,id=vD.w,um=vE.w>.5?-1.:1.;
+ vec3 grund=mix(vec3(.47,.40,.27),vec3(.57,.50,.36),g.r),rot=vec3(.27,.075,.045),ock=vec3(.50,.31,.11),umbra=vec3(.070,.042,.026),weiss=vec3(.66,.61,.48),c=grund;float fig=0.;
+ if(art==0||art==4){float h=p.y,x=p.x;
+  if(art==0&&fi<8){ // Nische mit Bogen, das Licht kommt von links
+   float a=.455,s=1.44,d=h<s?a-abs(x):a-length(vec2(x,h-s));float an=mix(x/a,x/max(a*sqrt(max(0.,1.-pow(klemm((h-s)/a),2.))),.05),step(s,h));vec3 in_=mix(vec3(.105,.075,.046),vec3(.36,.285,.175),smoothstep(-1.,.85,an+(m.r-.5)*.25));in_*=mix(1.,.62,smoothstep(s-.05,s+a,h));
+   float ri=klemm(-d/.075),li=.62+.5*smoothstep(-.4,.4,(h<s?-x:-(x-(h-s)*.8))/a);vec3 ra=weiss*li*mix(1.05,.80,ri);ra=mix(ra,umbra,strich(d+.022,.0025)*.55);c=mix(c,ra,step(-.075,d)*step(d,0.));c=mix(c,in_,smoothstep(-px,px,d));c=mix(c,umbra,strich(d,.004)*.8);c=mix(c,umbra,strich(d+.075,.003)*.6);
+   if(d<-.09&&h>1.45){vec2 z=vec2(abs(x)-.56,h-1.80);ranke(c,z,.055,1.,vec3(.34,.095,.055));}
+  }else if(fi<10){ // Landschaft hinter den großen Bildern
+   float w=vP.x+vP.z,hu=.62+.10*sin(w*2.3)+.05*sin(w*6.1+1.),hf=h-(vD.x-.5);vec3 hi=mix(vec3(.56,.52,.40),vec3(.30,.36,.36),smoothstep(.7,1.9,hf));hi=mix(hi,vec3(.62,.58,.48),smoothstep(.52,.72,R3(vec3(vP.x*.6,vP.y*1.6,vP.z*.6)).r)*.5);c=hi;c=mix(c,mix(vec3(.17,.20,.13),vec3(.27,.27,.16),m.g),smoothstep(px,-px,hf-hu));float hu2=.42+.06*sin(w*3.7+2.);c=mix(c,mix(vec3(.20,.16,.075),vec3(.30,.22,.10),k.g),smoothstep(px,-px,hf-hu2));
+  }else{ // Feld mit Grotesken
+   float o=art==4?1.50:1.60,e=min(B-abs(x)-.075,min(h-.27,o-h));c=mix(ock*mix(.72,1.05,m.r),weiss*.96,smoothstep(-px,px,e));if(e>.02)c=groteske(vec2(x,h-.31),c,min(1.,(B-.11)/.23));c=mix(c,rot,strich(e-.018,.006));c=mix(c,umbra,strich(e,.003)*.7);c=mix(c,umbra,strich(e+.035,.002)*.5);
+  }
+  float so=.135;vec3 sc=rot*mix(.65,1.05,m.g);sc=mix(sc,rot*.45,strich(mod(x+.21,.42)-.21,.004)*.6);c=mix(c,sc,smoothstep(so+px,so-px,h));c=mix(c,weiss,strich(h-so-.008,.008)*.9);c=mix(c,umbra,strich(h-so-.022,.003)*.6);
+  if(fi<10){vec2 f=vec2(um*x,h-(vD.x-.5)-.045)/.90;float sch=figur(f+vec2(-.055*um,.025),fi,9.).a;c*=1.-.52*sch;vec4 q=figur(f,fi,1.);c=mix(c,q.rgb*1.04,q.a);fig=max(sch,q.a);}
+ }else if(art==1){float ax=max(abs(p.x),abs(p.y)),mi=min(abs(p.x),abs(p.y)),r=length(p),dg=(ax-mi)*.7071;vec2 q=abs(p.x)>abs(p.y)?vec2(p.y,abs(p.x)):vec2(p.x,abs(p.y));c=weiss*.97;if(dg>.04&&r>.2){c=groteske(vec2(q.x,q.y-.20),c,klemm(ax*1.15));}
+  c=mix(c,ock*mix(.85,1.1,m.r),smoothstep(.036+px,.036-px,dg));c=mix(c,umbra,strich(dg-.036,.003)*.7);c=mix(c,rot,smoothstep(.560-px,.560+px,ax));c=mix(c,umbra,strich(ax-.560,.003)*.6);
+  vec2 z=mat2(.7071,.7071,-.7071,.7071)*p*vec2(1.25,.8)*11.;float ra=mod(floor(z.x)+floor(z.y),2.);vec3 wa=mix(weiss,vec3(.075,.135,.24),ra);c=mix(c,wa,smoothstep(.150+px,.150-px,r));c=mix(c,ock*1.1,smoothstep(.185+px,.185-px,r)*smoothstep(.150-px,.150+px,r));c=mix(c,umbra,max(strich(r-.150,.003),strich(r-.185,.003))*.7);
+ }else if(art==5){float e=.625-abs(p.y);c=weiss*.97;c=groteske(vec2(p.y,p.x+.24),c,1.35);c=mix(c,rot,smoothstep(.066+px,.066-px,e));c=mix(c,umbra,strich(e-.066,.003)*.6);c=mix(c,ock,strich(e-.092,.008)*.9);
+ }else if(art==2){float h=p.y,x=mod(p.x+.085,.17)-.085;
+  if(h>.10&&h<.755){float t=(h-.10)/.655,w=.019+.036*pow(abs(sin(t*6.28319)),1.5)*(t<.5?1.:.85);w=max(w,step(abs(t-.5),.030)*.040);w=max(w,step(min(t,1.-t),.045)*.052);c=mix(umbra*.9,vec3(.17,.115,.065),smoothstep(0.,1.,t)*.5);c=mix(c,umbra*.4,smoothstep(w+.03,w-.01,abs(x-.016))*.7);float li=mix(1.08,.38,smoothstep(-.9,1.,x/w));c=mix(c,weiss*li,smoothstep(w+px*.6,w-px*.6,abs(x)));}
+  else if(h>=.755)c=weiss*mix(.95,.70,smoothstep(.755,.80,h));else if(h>0.)c=ock*mix(1.05,.75,h/.10);
+  else{float hh=h+.29;c=mix(rot,ock,smoothstep(.195-px,.195+px,abs(hh)));float y=mod(p.x+.11,.22)-.11,r=length(vec2(y,hh));c=mix(c,ock*1.15,strich(r-.095,.010)*step(h,-.05));c=mix(c,ock*1.15,strich(length(vec2(abs(y)-.11,hh))-.095,.006)*step(h,-.05)*.8);c=mix(c,weiss,(1.-smoothstep(.022,.022+px,r))*step(h,-.05));c=mix(c,umbra,strich(abs(hh)-.195,.003)*.7);}
+  c=mix(c,umbra,(strich(h-.755,.0035)+strich(h-.10,.0035)+strich(h,.0035))*.6);
+ }else{vec2 q=mod(p+.23,.46)-.23,z=floor((p+.23)/.46);float e=.23-max(abs(q.x),abs(q.y)),r=length(q),a=atan(q.y,q.x),sw=mod(z.x+z.y,2.);vec2 aq=abs(q);float sei=aq.x>aq.y?(q.x>0.?1.18:.55):(q.y>0.?.95:.70);vec3 fe=mix(vec3(.055,.085,.135),vec3(.24,.060,.040),sw)*mix(.75,1.15,m.r);c=mix(fe,ock*sei,smoothstep(.078+px,.078-px,e));c=mix(c,weiss*mix(.85,1.02,m.g),smoothstep(.038+px,.038-px,e));c=mix(c,umbra,max(strich(e-.038,.003),strich(e-.078,.003))*.75);
+  float bl=.070+.022*cos(a*8.);c=mix(c,umbra*.6,smoothstep(bl+.022,bl-.01,length(q-vec2(.010,-.010)))*.7);c=mix(c,vec3(.66,.44,.14)*mix(1.15,.62,smoothstep(-.07,.07,q.x-q.y))*(.85+.15*cos(a*8.)),smoothstep(bl+px,bl-px,r));c=mix(c,rot*1.3,smoothstep(.022+px,.022-px,r));}
+ // Alter: ausgebleicht, fleckig, hier und da ist der Putz abgefallen
+ float al=smoothstep(.45,.80,g.b*.6+m.b*.4);c=mix(c,grund*mix(.9,1.1,m.g),.07+al*.26);c*=mix(.80,1.10,m.r)*mix(.90,1.07,k.b);float lo=m.g*.50+k.r*.22+g.a*.28-(art==2?.11:.035)-fig*.07,ab=smoothstep(.655,.668,lo);c=mix(c,c*.62,smoothstep(.640,.655,lo)*(1.-ab)*.6);c=mix(c,vec3(.50,.46,.38)*mix(.75,1.1,k.g),ab);c*=mix(1.,.90,smoothstep(.55,.8,R3(vec3(vP.x*1.7,vP.y*.13,vP.z*1.7)).r));
+ farbe=c;vec4 n=texture(tN,vU*.5);N=normalize(tbn(N0,vU)*vec3((n.xy*2.-1.)*mix(.22,.55,max(al*.5,ab)),1.));if(dot(N,N0)<0.)N=N0;rau=.84;}`,
+  raum: `
+// Alles im Inneren der Burg, was nicht Putz, Stein oder Balken ist. vE.z wählt: 0 Platten, .1 Sechseckfliesen, .2 Ziegelplatten, .3 Dielen, .4 Leinen, .45 Schrift, .5 schwarzes Tuch, .6 Samt mit Goldmuster, .635 Wandteppich, .7 Zinn, .75 Altartafel, .8 Gold, .85 Bildnis, .9 Brot, .92 Braten, .95 Wachs, 1 Glasur. vE.y tönt. Muster in Metern
+float kreisR(vec2 p,float r,float b){return smoothstep(b+.012,b,abs(length(p)-r));}
+float figur(vec2 p,out float kopf){kopf=smoothstep(.062,.055,length((p-vec2(0.,.78))*vec2(1.12,.88)));float br=mix(.20,.105,smoothstep(.05,.68,p.y))+.02*sin(p.y*23.);return smoothstep(br+.012,br,abs(p.x))*step(p.y,.69)*step(.0,p.y);}
+void stoff(){float a=vE.z,t=vE.y;vec4 g=R3(vP*.13),m=R3(vP*.71),k=R3(vP*3.3),f=R3(vP*11.3);float px=max(length(dFdx(vU)),length(dFdy(vU))),nahe=1.-smoothstep(.012,.06,px);ao=mix(.6,1.,vD.y);
+ if(a<.35){vec2 u=vU,id,e;float d;vec3 c,fu=vec3(.105,.092,.074);
+  if(a<.05){float R=.64,r=floor(u.x/R),L=.56+.52*fract(r*.618+.13),y=u.y/L+fract(r*.37)*3.;id=vec2(r,floor(y));vec2 q=vec2(fract(u.x/R)*R,fract(y)*L);e=min(q,vec2(R,L)-q);d=min(e.x,e.y);vec4 w=R3(vec3(id*vec2(.173,.119),.2));c=mix(vec3(.215,.190,.150),vec3(.335,.300,.240),w.r);c=mix(c,vec3(.245,.165,.115),smoothstep(.66,.82,w.g)*.6);rau=mix(.42,.72,w.b);}
+  else if(a<.15){vec2 p=u/.215,r=vec2(1.,1.7320508),h=r*.5,A=mod(p,r)-h,B=mod(p-h,r)-h,z=dot(A,A)<dot(B,B)?A:B;id=floor((p-z)*2.+.5);d=(.5-max(dot(abs(z),vec2(.5,.8660254)),abs(z.x)))*.215;vec4 w=R3(vec3(id*vec2(.131,.077),.6));c=mix(vec3(.255,.125,.078),vec3(.375,.205,.130),w.r);c=mix(c,vec3(.18,.115,.09),smoothstep(.62,.80,w.b)*.7);rau=mix(.45,.75,w.g);}
+  else if(a<.25){float R=.235;vec2 q=mat2(.7071,-.7071,.7071,.7071)*u/R;id=floor(q);vec2 z=fract(q)*R;e=min(z,R-z);d=min(e.x,e.y);vec4 w=R3(vec3(id*vec2(.141,.093),.4));c=mix(vec3(.205,.112,.078),vec3(.310,.188,.130),w.r);c=mix(c,vec3(.12,.075,.06),smoothstep(.6,.8,w.g)*.8);rau=mix(.55,.8,w.b);}
+  else{float R=.27,r=floor(u.y/R),L=3.6+1.2*fract(r*.618),x=u.x/L+fract(r*.43)*5.;id=vec2(r,floor(x));vec2 q=vec2(fract(x)*L,fract(u.y/R)*R);e=min(q,vec2(L,R)-q);d=min(e.x,e.y);vec4 w=R3(vec3(id*vec2(.171,.37),.8));vec2 v=vec2(u.x*.62+w.r*3.,u.y*.62+w.g*3.);vec4 h=texture(tF,v.yx),n=texture(tN,v.yx);c=mix(vec3(.150,.098,.058),vec3(.250,.172,.105),w.r)*mix(vec3(1.),h.rgb/vec3(.145,.122,.095),.8);rau=mix(.42,.66,n.b);fu=vec3(.020,.014,.010);vec2 z=abs(q-vec2(.05,R*.25));z.x=min(z.x,abs(q.x-L+.05));z.y=min(z.y,abs(q.y-R*.75));c=mix(c,vec3(.03),smoothstep(.007,.004,length(z))*nahe);}
+  float ri=smoothstep(.003,.0065+px,d+(f.r-.5)*.004);ri=mix(.86,ri,nahe);farbe=mix(fu,c,ri)*mix(.72,1.18,m.r)*mix(.8,1.12,k.g)*mix(.80,1.1,g.g);farbe*=mix(1.,.62,smoothstep(.55,.8,g.b*.6+m.b*.4));rau=mix(.95,rau+.12*(k.r-.5),ri);ao*=mix(.7,1.,ri);N=beule(N0,(ri*.0035+(k.g-.5)*.004+(f.g-.5)*.0012*nahe),1.);return;}
+ if(a<.43){vec2 w=vU*vec2(420.,380.);float we=.5+.25*sin(w.x)*sin(w.y);we=mix(.5,we,smoothstep(.0016,.0004,px));if(t<.2){farbe=mix(vec3(.20,.150,.092),vec3(.29,.225,.145),m.r)*mix(.6,1.15,k.g);rau=.95;}
+  else if(t>.9){farbe=mix(vec3(.66,.63,.56),vec3(.74,.72,.66),k.r);float s=smoothstep(.075,.06,vD.x)*step(.001,vD.x);vec2 q=vec2(vU.x*9.,vD.x*40.);farbe=mix(farbe,vec3(.55,.36,.12),s*smoothstep(.25,.55,abs(sin(q.x*3.14159)*sin(q.y))));rau=.42;}
+  else{farbe=mix(vec3(.50,.47,.40),vec3(.66,.63,.56),k.r)*mix(.80,1.08,m.g);float wein=smoothstep(.735,.775,R3(vP*3.1+.4).r*.86+f.g*.14)*step(.5,m.b);farbe=mix(farbe,vec3(.20,.055,.05),wein*.7*step(t,.6));rau=.92;}farbe*=mix(.85,1.15,we);N=beule(N0,(k.r-.5)*.010+(m.r-.5)*.02,1.);return;}
+ if(a<.48){vec2 u=vU;farbe=mix(vec3(.56,.48,.33),vec3(.68,.61,.46),k.r)*mix(.8,1.1,m.g);float z=fract(u.y*13.),r=floor(u.y*13.),sp=step(.08,u.x)*step(u.x,.92)*step(.06,u.y)*step(u.y,.90),mi=smoothstep(.02,.05,abs(u.x-.5)),w=step(.30,R3(vec3(floor(u.x*9.+r*.7)*.21,r*.31,.2)).r),st=smoothstep(.38,.30,abs(z-.45))*step(.42,fract(sin(floor(u.x*95.)*12.9+r*78.2)*437.5)+.25*sin(u.x*300.));farbe=mix(farbe,vec3(.055,.035,.022),st*sp*mi*w*.85);farbe=mix(farbe,vec3(.42,.05,.03),step(r,11.)*step(11.,r)*step(u.x,.14)*sp*st);rau=.8;return;}
+ if(a<.55){farbe=vec3(.0125,.0120,.0140)*mix(.7,1.5,k.r);rau=.93;N=beule(N0,(k.r-.5)*.010,1.);return;}
+ if(a>.62&&a<.65){ // Wandteppich, vU in Metern: Blumenwiese auf dunklem Grund, darin das Wappen der Brautleute
+  vec2 u=vU,r=vec2(.90-abs(u.x),min(u.y,2.4-u.y));float e=min(r.x,r.y);vec3 gold=vec3(.50,.33,.11),c=mix(vec3(.016,.040,.036),vec3(.030,.062,.046),m.r);
+  for(int i=0;i<2;i++){vec2 q=u/(i==0?.082:.125)+float(i)*.41,id=floor(q);vec2 z=fract(sin(vec2(dot(id,vec2(12.98,78.23)),dot(id,vec2(39.34,11.13))))*vec2(4375.5,2571.3));vec2 p=fract(q)-.5-(z-.5)*.42;float w=atan(p.y,p.x)+z.x*6.;if(i==0){c=mix(c,vec3(.075,.125,.050),smoothstep(.06,.0,length(p*vec2(1.,.55))-.17-.05*cos(w*3.)));continue;}
+   float d=length(p);vec3 b=z.y<.32?vec3(.42,.075,.05):z.y<.58?vec3(.50,.44,.32):z.y<.80?vec3(.12,.16,.33):gold;c=mix(c,b,smoothstep(.05,.0,d-.20-.075*cos(w*5.)));c=mix(c,z.y<.8?gold:vec3(.35,.09,.05),smoothstep(.09,.06,d));}
+  vec2 s=u-vec2(0.,1.28);float hb=s.y>-.08?.37:.37*sqrt(max(0.,1.-pow((-.08-s.y)/.44,2.))),d=min(min(hb-abs(s.x),.42-s.y),s.y+.52);
+  if(d>-.03){vec3 w;if(t<.5){vec2 k=vec2(s.x/.125+s.y/.21,s.x/.125-s.y/.21);float wx=mod(floor(k.x)+floor(k.y),2.);w=mix(vec3(.50,.49,.43),vec3(.035,.105,.30),wx);}
+   else{w=vec3(.34,.026,.028);s.x=-s.x;float x=abs(s.x),K=length((s-vec2(0.,.0))*vec2(14.,5.2))-1.;K=min(K,(length(s-vec2(0.,.235))-.052)*14.);K=min(K,max(s.x-.115,max(abs(s.y-.235+(s.x-.05)*.35)-.020+(s.x-.05)*.2,.03-s.x))*20.);
+    float ob=.105+.62*x+.02*sin(x*20.),un=.07-1.02*x-.028*abs(sin(x*52.));K=min(K,max(max(s.y-ob,un-s.y),max(x-.275,.045-x))*20.);K=min(K,max(max(s.y+.15,-.335-s.y-.02*abs(sin(x*60.))),x-.03-(-.15-s.y)*.52)*20.);w=mix(w,vec3(.56,.53,.46),smoothstep(.12,-.05,K));w=mix(w,gold*1.15,step(.285,s.y)*step(s.y,.315+.03*abs(sin(s.x*70.)))*step(x,.05));}
+   c=mix(c,gold*1.1,smoothstep(-.03,-.02,d));c=mix(c,w,smoothstep(.0,.008,d));}
+  if(e<.15){float l=r.x<r.y?u.y:u.x,ra=abs(e-.075-.030*sin(l*26.));vec3 b=mix(vec3(.20,.028,.030),vec3(.13,.020,.026),m.g);b=mix(b,gold,smoothstep(.011,.005,ra));vec2 q=vec2(fract(l*26./6.2832)-.25,e-.057);b=mix(b,vec3(.50,.44,.32),smoothstep(.02,.012,length(vec2(q.x*.2417,q.y))));q=vec2(fract(l*26./6.2832)-.75,e-.093);b=mix(b,vec3(.10,.16,.10),smoothstep(.02,.012,length(vec2(q.x*.2417,q.y))));c=mix(c,b,step(e,.142));c=mix(c,gold,smoothstep(.010,.006,abs(e-.142))+smoothstep(.010,.006,abs(e-.010)));}
+  float ri=sin(u.y*900.)*(1.-smoothstep(.0004,.0014,px));farbe=c*mix(.55,1.05,g.g*.4+m.b*.6)*mix(.82,1.12,k.r)*(1.+.14*ri);farbe=mix(farbe,vec3(dot(farbe,vec3(.33)))*vec3(1.1,1.,.8),.18);rau=.95;N=beule(N0,(k.g-.5)*.006+ri*.0002,1.);return;}
+ if(a<.65){vec3 c=t<.3?vec3(.215,.022,.026):t<.5?vec3(.040,.085,.045):t<.78?vec3(.035,.055,.150):vec3(.150,.055,.095);vec2 q=vU/vec2(.24,.34);float r=floor(q.y);vec2 p=vec2(fract(q.x+mod(r,2.)*.5)-.5,fract(q.y)-.5);float o=abs(abs(p.x)-(.30+.16*cos(p.y*6.2832))),bl=length(p*vec2(1.,.8)),w=atan(p.y,p.x),mu=smoothstep(.035,.015,o)+smoothstep(.02,.0,abs(bl-.16-.045*cos(w*6.)))+smoothstep(.07,.05,bl);mu=clamp(mu,0.,1.)*mix(.55,1.,f.r)*(1.-smoothstep(.02,.07,px));float sch=pow(1.-max(dot(N0,V),0.),3.);farbe=c*mix(.6,1.25,k.r)*mix(.8,1.1,m.r)*(1.+1.8*sch);farbe=mix(farbe,vec3(.52,.33,.10),mu*.85);metall=mu*.55;rau=mix(.85,.42,mu);N=beule(N0,mu*.0012+(k.r-.5)*.008,1.);return;}
+ if(a<.73){farbe=vec3(.44,.425,.39)*mix(.70,1.05,m.r);farbe=mix(farbe,vec3(.14,.13,.115),smoothstep(.55,.85,k.g)*.6);metall=.62;rau=mix(.24,.55,k.r);N=beule(N0,(m.g-.5)*.006,1.);return;}
+ if(a<.78){vec2 u=vU;bool mitte=t>.35&&t<.65;float n=mitte?3.:1.,B=mitte?1.38:.62;vec2 p=vec2(u.x,u.y/1.83);float i=floor(clamp(p.x/B,0.,.999)*n);p.x=(fract(clamp(p.x/B,0.,.999)*n)-.5)*B/n*1.05;p.y=(p.y-.06)*1.02;if(mitte&&i==1.)p.y=(p.y-.02)*.93;float ko,fi=figur(p,ko);vec2 h=p-vec2(0.,.80);float ne=smoothstep(.115,.110,length(h*vec2(1.,.92)));vec3 gold=mix(vec3(.62,.40,.12),vec3(.80,.55,.20),k.r);float pu=smoothstep(.35,.5,abs(sin(u.x*42.)*sin(u.y*42.)));vec3 ge=t<.3?vec3(.25,.03,.03):t>.7?vec3(.04,.09,.22):i==0.?vec3(.05,.13,.08):i==1.?vec3(.05,.07,.24):vec3(.28,.04,.035);float fa=.65+.35*sin(p.x*62.+sin(p.y*9.)*2.);farbe=gold*mix(.85,1.,pu);metall=.85;rau=mix(.30,.45,pu);
+  farbe=mix(farbe,gold*1.15,ne);float ri=kreisR(h*vec2(1.,.92),.108,.003);farbe=mix(farbe,vec3(.20,.10,.03),ri);if(fi>.5){farbe=ge*fa;metall=0.;rau=.5;float sa=smoothstep(.012,.0,abs(p.x-.03*sin(p.y*7.)));farbe=mix(farbe,gold,sa*.9);float ha=smoothstep(.032,.026,length((p-vec2(.0,.50))*vec2(.8,1.2)));farbe=mix(farbe,vec3(.45,.29,.20),ha);}if(ko>.5){farbe=mix(vec3(.46,.30,.21),vec3(.30,.18,.12),smoothstep(-.03,.05,p.x));metall=0.;rau=.5;float au=smoothstep(.010,.006,abs(p.y-.79))*smoothstep(.012,.008,abs(abs(p.x)-.022));farbe=mix(farbe,vec3(.05,.03,.02),au);farbe=mix(farbe,vec3(.13,.075,.04),smoothstep(.812,.822,p.y+abs(p.x)*.35));}
+  farbe*=mix(.55,1.05,m.g*.6+k.b*.4);return;}
+ if(a<.83){farbe=mix(vec3(.80,.50,.155),vec3(.92,.66,.27),k.r)*mix(.6,1.,m.r);metall=1.;rau=mix(.20,.42,k.g);N=beule(N0,(m.g-.5)*.005,1.);return;}
+ if(a<.88){vec2 p=vec2(vU.x-.5,vU.y);bool frau=t>.5;vec3 c=mix(vec3(.020,.026,.018),vec3(.050,.056,.036),smoothstep(.9,.2,length(p-vec2(-.1,.8))));
+  float sch=smoothstep(.42,.40,length((p-vec2(0.,.06))*vec2(1.,.82)));vec3 rob=frau?vec3(.030,.040,.115):vec3(.155,.022,.018);float fal=.6+.4*sin(p.x*34.+p.y*8.);c=mix(c,rob*fal,sch);float pelz=smoothstep(.055,.04,abs(length((p-vec2(0.,.62))*vec2(1.,1.15))-.27))*step(p.y,.60);c=mix(c,(frau?vec3(.55,.38,.13):vec3(.17,.11,.065))*mix(.6,1.2,f.r),pelz*sch);
+  float hals=smoothstep(.075,.065,abs(p.x))*step(.42,p.y)*step(p.y,.72);vec2 q=(p-vec2(.0,.80))*vec2(1.22,.92);float ge=smoothstep(.150,.143,length(q)+.10*max(0.,-q.y-.05));float haar=smoothstep(.215,.205,length((p-vec2(0.,.79))*vec2(1.,.80)))*step(.52,p.y);vec3 hc=frau?vec3(.62,.60,.53):vec3(.105,.058,.028);c=mix(c,hc*(.7+.3*sin(p.x*90.)*step(t,.5)),haar);vec3 ha=mix(vec3(.50,.335,.235),vec3(.20,.115,.075),smoothstep(-.06,.13,p.x+.02));c=mix(c,ha*.8,hals);c=mix(c,ha,ge);
+  float br=smoothstep(.0055,.003,abs(p.y-.853-.012*cos(p.x*26.)))*smoothstep(.055,.045,abs(abs(p.x)-.058)+.0),au=smoothstep(.0085,.006,length((vec2(abs(p.x)-.056,p.y-.828))*vec2(.62,1.)));c=mix(c,vec3(.07,.035,.02),br*.8*ge);c=mix(c,vec3(.035,.022,.015),au);float na=smoothstep(.006,.002,abs(p.x-.012-.010*(p.y-.80)*6.))*step(.765,p.y)*step(p.y,.83)+smoothstep(.007,.003,abs(p.y-.762))*smoothstep(.022,.015,abs(p.x-.008));c=mix(c,ha*.55,na*.7*ge);float mu=smoothstep(.007,.003,abs(p.y-.722+.25*p.x*p.x*6.))*smoothstep(.042,.034,abs(p.x));c=mix(c,vec3(.30,.09,.07),mu*ge);
+  if(frau){float kr=smoothstep(.045,.04,abs(p.y-.99))*step(abs(p.x),.15)*step(p.y,.98+.035*abs(sin(p.x*36.)));c=mix(c,vec3(.62,.42,.14),kr);}else{float hu=step(.905,p.y)*smoothstep(.20,.19,length((p-vec2(.02,.93))*vec2(.92,1.7)));c=mix(c,vec3(.022,.018,.020),hu);c=mix(c,vec3(.7,.48,.16),smoothstep(.020,.016,length(p-vec2(-.10,.945))));}
+  float ri=smoothstep(.40,.44,k.b)*.12+smoothstep(.03,.0,abs(f.g-.5))*.35;farbe=c*mix(1.,.62,ri)*mix(.55,1.05,m.g);rau=mix(.24,.45,k.r);N=beule(N0,k.r*.002,1.);return;}
+ if(a<.91){farbe=t>.9?mix(vec3(.62,.43,.13),vec3(.72,.54,.20),k.r):mix(vec3(.27,.125,.045),vec3(.46,.27,.115),smoothstep(.3,.7,k.r)*.7+t*.3);if(t<.9)farbe=mix(farbe,vec3(.62,.54,.42),smoothstep(.58,.75,f.g)*max(N0.y,0.)*.45);rau=.75;N=beule(N0,(k.r-.5)*.012,1.);return;}
+ if(a<.935){farbe=mix(vec3(.235,.075,.025),vec3(.40,.165,.055),k.r)*mix(.6,1.15,m.g);farbe=mix(farbe,vec3(.06,.022,.012),smoothstep(.6,.8,f.r)*.6);rau=mix(.22,.42,k.g);N=beule(N0,(f.r-.5)*.004+(k.r-.5)*.010,1.);return;}
+ if(a<.98){farbe=mix(vec3(.60,.49,.31),vec3(.70,.60,.42),k.r);rau=.42;durch=.3;glut=vec3(1.,.40,.11)*pow(vD.x,2.)*step(.5,t)*1.1*uLatF[1].y;return;}
+ vec3 c=t<.26?vec3(.035,.105,.045):t<.5?vec3(.155,.085,.038):t<.77?vec3(.225,.215,.195):t<.9?vec3(.13,.16,.035):vec3(.27,.035,.022);farbe=c*mix(.6,1.25,m.r)*mix(.75,1.15,k.g);rau=mix(.12,.30,k.r);N=beule(N0,(m.g-.5)*.010+(k.g-.5)*.003,1.);}`,
   fern: `
 void stoff(){ vec4 g=R3(vP*.013),m=R3(vP*.06);float art=vE.z;if(art<.25){ // Hauswand: getüncht, gemalte Fenster
   float px=length(fwidth(vU));vec3 pu=mix(vec3(.46,.42,.35),vec3(.52,.36,.20),smoothstep(.35,.7,vE.y));pu=mix(pu,vec3(.42,.27,.21),smoothstep(.78,.9,vE.y));pu=mix(pu,vec3(.55,.53,.49),smoothstep(.28,.1,vE.y));farbe=pu*mix(.8,1.1,m.r)*mix(.75,1.15,g.r);vec2 u=vec2(vU.x/2.6,vU.y/2.9),f=abs(fract(u)-vec2(.5,.52));float fe=smoothstep(.02+px*.2,.0,max(f.x-.19,f.y-.24));fe*=(1.-smoothstep(.5,2.,px))*step(.07,art);if(art<.07)farbe=mix(vec3(.17,.085,.055),vec3(.30,.165,.11),m.r)*mix(.75,1.15,g.r);farbe=mix(farbe,vec3(.045,.05,.055),fe*.85);farbe*=mix(.93,1.,step(.5,fe));}

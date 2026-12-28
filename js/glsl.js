@@ -4,6 +4,13 @@ float klemm(float x){return clamp(x,0.,1.);} float ign(vec2 p){return fract(52.9
 vec2 okt(vec3 n){n/=abs(n.x)+abs(n.y)+abs(n.z);vec2 p=n.xz;if(n.y<0.)p=(1.-abs(p.yx))*vec2(p.x>=0.?1.:-1.,p.y>=0.?1.:-1.);return p*.5+.5;}
 vec3 oktV(vec2 u){u=u*2.-1.;vec3 n=vec3(u.x,1.-abs(u.x)-abs(u.y),u.y);if(n.y<0.)n.xz=(1.-abs(n.zx))*vec2(n.x>=0.?1.:-1.,n.z>=0.?1.:-1.);return normalize(n);}
 `;
+import { DRINNEN } from './raeume.js';
+/* innen(p): 1 in den Räumen und Mauern der inneren Burg. Dort zieht kein Nebel, und nichts ist nass */
+const z4 = v => v.toFixed(4), E4 = DRINNEN.flatMap(([l, s, q]) => s.flatMap(a => q.map(b => l.p(a, b)))), R4 = [0, 1].map(i => [Math.min(...E4.map(p => p[i])), Math.max(...E4.map(p => p[i]))]);
+export const INNEN = `float innen(vec3 p){vec2 m=vec2(p.x,-p.z);if(m.x<${z4(R4[0][0])}||m.x>${z4(R4[0][1])}||m.y<${z4(R4[1][0])}||m.y>${z4(R4[1][1])}||p.y<${z4(Math.min(...DRINNEN.map(d => d[3][0])))}||p.y>${z4(Math.max(...DRINNEN.map(d => d[3][1])))})return 0.;vec2 g;vec3 h;
+${DRINNEN.map(([l, s, q, y]) => ` g=m-vec2(${z4(l.a[0])},${z4(l.a[1])});h=vec3(dot(g,vec2(${z4(l.u[0])},${z4(l.u[1])})),dot(g,vec2(${z4(l.n[0])},${z4(l.n[1])})),p.y);if(all(greaterThan(h,vec3(${z4(s[0])},${z4(q[0])},${z4(y[0])})))&&all(lessThan(h,vec3(${z4(s[1])},${z4(q[1])},${z4(y[1])}))))return 1.;`).join('\n')}
+ return 0.;}`;
+export const LAMPEN = 10; // so viele Lichter werfen gleichzeitig Schatten
 export const HIMMEL = `uniform highp sampler3D tR; uniform vec3 uSonne;
 vec3 himmelGrund(vec3 d){float h=max(d.y,0.),s=max(dot(d,uSonne),0.);vec3 c=mix(vec3(.50,.60,.74),vec3(.095,.205,.46),pow(h,.6));
  float w=pow(s,5.)*exp(-h*1.6);c=mix(c,vec3(1.25,.62,.25),w*.85);c+=vec3(1.,.55,.20)*(pow(s,30.)*1.1+pow(s,350.)*9.);return c;}
@@ -17,7 +24,7 @@ export const LICHT = `
 uniform highp sampler2D tSonne,tLaubT,tSonneW; uniform mat4 mSonne,mSonneW; uniform sampler2D tBoden; uniform vec3 uBoden;
 // Karte des Bodens: Höhe, Kies, Erde, Abstand zur Mauer
 vec4 bodenK(vec2 p){return textureLod(tBoden,(p-uBoden.xy)*uBoden.z,0.);} float ueber(vec3 p){vec2 u=(p.xz-uBoden.xy)*uBoden.z;return any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.)))?20.:p.y-textureLod(tBoden,u,0.).r;}
- uniform highp sampler3D tGI; uniform vec3 uGIa,uGIn; uniform vec4 uLat[5]; uniform vec4 uLatF[5]; uniform highp sampler2DShadow tLat;
+ uniform highp sampler3D tGI; uniform vec3 uGIa,uGIn,uGIb,uGIm; uniform vec2 uGIz; uniform vec4 uLat[LAMPEN]; uniform vec4 uLatF[LAMPEN]; uniform highp sampler2DShadow tLat;
 uniform highp sampler2D tSonden; uniform vec3 uSondK; uniform vec3 uSonnenlicht,uWarm; uniform float uZeit,uGuete;
 const vec2 VG[16]=vec2[](vec2(.1768,0.),vec2(-.2258,.2068),vec2(.0345,-.3939),vec2(.2846,.3711),vec2(-.5222,-.0924),vec2(.4940,-.3151),vec2(-.1642,.6155),vec2(-.3154,-.6076),vec2(.6845,.2500),vec2(-.7117,.2944),vec2(.3414,-.7345),vec2(.2535,.8089),vec2(-.7640,-.4433),vec2(.8980,-.1975),vec2(-.5470,.7788),vec2(-.1267,-.9761));
 float laubS(vec3 q,float dreh,float rad){float s=0.;float c=cos(dreh),i=sin(dreh);mat2 M=mat2(c,i,-i,c);int n=uGuete>1.5?5:3;for(int k=0;k<n;k++){vec2 u=q.xy+M*VG[k*3]*rad;s+=step(q.z,textureLod(tLaubT,u,0.).r);}return s/float(n);}
@@ -32,10 +39,12 @@ float sonnenS(vec3 p,vec3 n,float dreh){
  for(int k=0;k<nB;k++){float t=textureLod(tSonne,q.xy+M*VG[k*3]*.0075,0.).r;if(t<q.z){bl+=t;nb+=1.;}}
  float s=1.;if(uGuete<.5){s=0.;for(int k=0;k<4;k++)s+=step(q.z,textureLod(tSonne,q.xy+M*VG[k*3+1]*.0011,0.).r);s*=.25;}else if(nb>0.){float rad=clamp((q.z-bl/nb)*SONNE_TIEFE*.022/SONNE_BREITE,.0002,.0075);s=0.;for(int k=0;k<nP;k++)s+=step(q.z,textureLod(tSonne,q.xy+M*VG[(k*2+1)&15]*rad,0.).r);s/=float(nP);}
  vec2 wd=vec2(sin(uZeit*.9+p.z*.3),cos(uZeit*.7+p.x*.3))*.0009;if(s>0.)s*=laubS(vec3(q.xy+wd,q.z),dreh,.0024);if(s>0.)s*=wesenS(p,n,dreh);return s;}
-vec3 gi(vec3 p,vec3 n,out float lampe){vec3 u=(p+n*GISTOSS-uGIa)*uGIn;u=clamp(u,vec3(.02),vec3(.98));float z=u.z*.25;float e=.5/float(textureSize(tGI,0).z);z=clamp(z,e,.25-e);vec4 a=texture(tGI,vec3(u.xy,z)),x=texture(tGI,vec3(u.xy,z+.25)),y=texture(tGI,vec3(u.xy,z+.5)),w=texture(tGI,vec3(u.xy,z+.75));
+${INNEN}
+// Zwei Gitter in einer Karte: hinter dem für draußen liegt ein feineres für die Räume, sonst sickerte das Tageslicht durch die Mauern
+vec3 gi(vec3 p,vec3 n,out float lampe){bool d=innen(p+n*.45)>.5;vec3 u=d?(p+n*.7-uGIb)*uGIm:(p+n*GISTOSS-uGIa)*uGIn;float N=d?uGIz.y:uGIz.x,T=1./float(textureSize(tGI,0).z),z=((d?4.*uGIz.x:0.)+clamp(u.z*N,.5,N-.5))*T;N*=T;vec4 a=texture(tGI,vec3(u.xy,z)),x=texture(tGI,vec3(u.xy,z+N)),y=texture(tGI,vec3(u.xy,z+2.*N)),w=texture(tGI,vec3(u.xy,z+3.*N));
  vec4 r=max(a*.12,a+x*n.x+y*n.y+w*n.z);lampe=r.a;return r.rgb*vec3(2.15,2.35,2.65);}
 float latS(int k,vec3 p,vec3 n){vec3 d=p+n*.05-uLat[k].xyz,a=abs(d);vec3 f,o=vec3(0,1,0);float nr;if(a.x>=a.y&&a.x>=a.z){f=vec3(sign(d.x),0,0);nr=d.x>0.?0.:1.;}else if(a.y>=a.z){f=vec3(0,sign(d.y),0);o=vec3(0,0,1);nr=d.y>0.?2.:3.;}else{f=vec3(0,0,sign(d.z));nr=d.z>0.?4.:5.;}
- float m=dot(d,f);vec3 r=cross(f,o);vec2 u=.5+.5*vec2(dot(d,r),dot(d,o))/(m*1.03);float t=12./(12.-.12)-(12.*.12/(12.-.12))/m;vec2 T=vec2(1./6.,1./5.),b=(vec2(nr,float(k))+clamp(u,.004,.996))*T;float s=0.;vec2 h=T*.0045;t-=.0006;if(uGuete<.5)return .5*(texture(tLat,vec3(b+h*.6,t))+texture(tLat,vec3(b-h*.6,t)));
+ float m=dot(d,f);vec3 r=cross(f,o);vec2 u=.5+.5*vec2(dot(d,r),dot(d,o))/(m*1.03);float t=12./(12.-.12)-(12.*.12/(12.-.12))/m;vec2 T=vec2(1./6.,1./float(LAMPEN)),b=(vec2(nr,float(k))+clamp(u,.004,.996))*T;float s=0.;vec2 h=T*.0045;t-=.0006;if(uGuete<.5)return .5*(texture(tLat,vec3(b+h*.6,t))+texture(tLat,vec3(b-h*.6,t)));
  s+=texture(tLat,vec3(b+vec2(h.x,h.y*.4),t))+texture(tLat,vec3(b+vec2(-h.x*.4,h.y),t))+texture(tLat,vec3(b-vec2(h.x,h.y*.4),t))+texture(tLat,vec3(b+vec2(h.x*.4,-h.y),t));return s*.25;}
 vec3 sondeEins(float k,vec3 r,float rau){vec2 u=okt(r);float l=rau*4.,a=floor(l),f=l-a;vec2 T=1./vec2(SONDEN,5.);u=clamp(u,.5/128.,1.-.5/128.);vec3 x=texture(tSonden,(vec2(k,a)+u)*T).rgb;if(f>.01)x=mix(x,texture(tSonden,(vec2(k,min(a+1.,4.))+u)*T).rgb,f);return x;}
 vec3 sonde(vec3 p,vec3 r,float rau){vec3 a=sondeEins(uSondK.x,r,rau);return uSondK.z<.01?a:mix(a,sondeEins(uSondK.y,r,rau),uSondK.z);} // die zwei nächsten Rundblicke wählt licht.js
