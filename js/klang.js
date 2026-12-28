@@ -1,7 +1,6 @@
-// Alles Hörbare. Wind, Laub, Tropfen, Laternenfeuer, Herzschlag und Hall werden hier berechnet; Schritte, Stahl und Stimme sind Aufnahmen aus klang/klang.mp3.
-// Der Klang schaut dem Spiel nur zu: schritt() liest nach jedem Bild ab, welcher Fuß aufgesetzt hat und was der Zombie treibt. So bleibt alles synchron zum Bild.
-import { hoehe, imTor, hallig, verdeckt, abstand, pfuetze, belag, worauf, D as BODEN, DINGE, TUER, drinnen } from './welt.js';
-import { strecke } from './ebene.js';
+// Alles Hörbare. Wind, Laub, Tropfen, Laternenfeuer, Türen und Hall werden hier berechnet; Schritte, Schnallen und Stoff sind Aufnahmen aus klang/klang.mp3.
+// Der Klang schaut nur zu: schritt() liest nach jedem Bild ab, welcher Fuß aufgesetzt hat und was die Tür treibt. So bleibt alles synchron zum Bild.
+import { hoehe, imTor, hallig, verdeckt, abstand, pfuetze, belag, worauf, D as BODEN, TUER, drinnen } from './welt.js';
 import { BRUNNENHAUS } from './plan.js';
 import { BRUNN } from './boeden.js';
 import { PLATZ } from './licht.js';
@@ -22,8 +21,6 @@ function backen() { // alles Berechnete einmal beim Laden
   B.tropf = [0, 1, 2, 3, 4, 5].map(k => puffer(.22, 1, a => { for (let i = 0; i < 90; i++) a[i] += zw(-.12, .12) * (1 - i / 90); blase(a, 60 + zw(0, 500) | 0, 620 * 1.27 ** k * zw(.95, 1.05), zw(.012, .026), .5); }));
   B.tick = [0, 1, 2].map(k => puffer(.05, 1, (a, n) => { let y = 0; for (let i = 0; i < n; i++) { const r = Math.random() * 2 - 1; y += (.25 + .12 * k) * (r - y); a[i] = y * Math.exp(-i / 190) * .8; } }));
   B.platsch = [0, 1, 2, 3].map(() => puffer(.55, 1, (a, n) => { let u = 0, v = 0; const f = zw(.9, 1.15); for (let i = 0; i < n; i++) { const t = i / RATE, w = ZWEI * misch(750, 2100, klemm(t / .2)) * f / RATE; u += w * (Math.random() * 2 - 1 - u * .9 - v); v += w * u; a[i] = u * Math.min(1, t / .007) * Math.exp(-t / .085) * .55; } for (let k = 0; k < 12; k++) blase(a, zw(.015, .3) * RATE | 0, zw(520, 2300), zw(.006, .018), zw(.04, .2)); }));
-  B.sausen = [0, 1, 2].map(k => puffer(.36, 1, (a, n) => { let u = 0, v = 0; for (let i = 0; i < n; i++) { const t = i / n, h = Math.exp(-(((t - .5) / .21) ** 2)), w = ZWEI * (240 + (900 + 170 * k) * h) / RATE; u += w * (Math.random() * 2 - 1 - u * .55 - v); v += w * u; a[i] = u * h * h * .8; } }));
-  B.herz = puffer(.5, 1, a => { for (const [t0, v] of [[.01, .8], [.17, .55]]) { let w = 0; for (let i = 0; i < .3 * RATE; i++) { const t = i / RATE, h = v * Math.min(1, t / .006) * Math.exp(-t / .055); w += ZWEI * (46 + 34 * Math.exp(-t / .02)) / RATE; a[(t0 * RATE | 0) + i] += h * (Math.sin(w) + .45 * Math.sin(2 * w) + .22 * Math.sin(3 * w)) * .6; } } });
   // Bohlen über dem Leeren: ein dumpfer Schlag mit ein paar Eigentönen des Bretts. Jede Bohle klingt etwas anders
   B.bohle = [0, 1, 2, 3, 4].map(() => puffer(.34, 1, (a, n) => { const f = zw(88, 118), M = [[f, .055, .62], [f * zw(2.1, 2.5), .034, .34], [f * zw(3.9, 4.6), .020, .20], [f * zw(6.4, 7.6), .011, .12]]; let y = 0; for (let i = 0; i < n; i++) { const t = i / RATE; y += .22 * (Math.random() * 2 - 1 - y); let s = y * .5 * Math.exp(-t / .006); for (const [q, tau, v] of M) s += Math.sin(ZWEI * q * t * (1 - .1 * Math.min(1, t / .05))) * v * Math.exp(-t / tau); a[i] = s * Math.min(1, t / .0012) * .8; } }));
   // Knarren: Das Holz haftet und rutscht, jeder Ruck stößt die Tür an. Die Rucke folgen einander mal schneller, mal langsamer
@@ -57,15 +54,15 @@ class Quelle { // ein Ort in der Welt: gedämpft durch Wände, mit Richtung und 
 export class Klang {
   constructor(c, D, { fein = true, laut = .8 } = {}) { // c: AudioContext (oder beim Prüfen ein OfflineAudioContext), D: aus klangLaden
     this.c = c; this.D = D; const G = v => { const g = c.createGain(); g.gain.value = v; return g; }, F = (art, f, q) => { const b = c.createBiquadFilter(); b.type = art; b.frequency.value = f; b.Q.value = q; return b; };
-    // Welt -> Ohr (wird dumpf, wenn man verletzt ist) -> Lautstärke -> Begrenzer
-    const grenze = c.createDynamicsCompressor(); grenze.threshold.value = -9; grenze.knee.value = 6; grenze.ratio.value = 10; grenze.attack.value = .003; grenze.release.value = .16; this.aus = G(laut * laut); this.aus.connect(grenze).connect(c.destination); this.ohr = F('lowpass', 20000, .3); this.ohr.connect(this.aus); this.welt = G(1); this.welt.connect(this.ohr);
-    const hall = (b, v) => { const h = c.createConvolver(); h.buffer = b; const g = G(v); h.connect(g).connect(this.ohr); return h; }; this.strasse = hall(hallraum(c.sampleRate, 1.0, .95, .014, .11, 13, .55, .50), 1); this.tor = hall(hallraum(c.sampleRate, 1.7, 1.55, .004, .035, 18, 1, .62), 1);
+    // Welt -> Lautstärke -> Begrenzer
+    const grenze = c.createDynamicsCompressor(); grenze.threshold.value = -9; grenze.knee.value = 6; grenze.ratio.value = 10; grenze.attack.value = .003; grenze.release.value = .16; this.aus = G(laut * laut); this.aus.connect(grenze).connect(c.destination); this.welt = G(1); this.welt.connect(this.aus);
+    const hall = (b, v) => { const h = c.createConvolver(); h.buffer = b; const g = G(v); h.connect(g).connect(this.aus); return h; }; this.strasse = hall(hallraum(c.sampleRate, 1.0, .95, .014, .11, 13, .55, .50), 1); this.tor = hall(hallraum(c.sampleRate, 1.7, 1.55, .004, .035, 18, 1, .62), 1);
     this.ich = [-.13, .13].map(v => { const g = G(1), p = c.createStereoPanner(); p.pan.value = v; g.connect(p).connect(this.welt); return g; }); this.ichS = G(.2); this.ichT = G(0); for (const g of this.ich) { g.connect(this.ichS); g.connect(this.ichT); } this.ichS.connect(this.strasse); this.ichT.connect(this.tor);
-    this.ohrOrt = { x: 0, y: 0, z: 0 }; this.imTor = 0; this.mund = new Quelle(this, fein, 1.8, 1.0); this.orte = Array.from({ length: 6 }, () => new Quelle(this, fein)); this.pfuetzen = Array.from({ length: 4 }, () => new Quelle(this, false, 1.2, 1.1)); this.n = this.np = 0; this.letzt = {};
+    this.ohrOrt = { x: 0, y: 0, z: 0 }; this.imTor = 0; this.orte = Array.from({ length: 6 }, () => new Quelle(this, fein)); this.pfuetzen = Array.from({ length: 4 }, () => new Quelle(this, false, 1.2, 1.1)); this.n = this.np = 0; this.letzt = {};
     // Dauerklänge
     const lauf = (b, ab, tempo = 1) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = tempo; s.start(0, ab); return s; }; this.w = { tief: F('bandpass', 260, .55), hoch: F('bandpass', 1300, .5), pfeif: F('bandpass', 430, 3), gt: G(0), gh: G(0), gp: G(0), laub: G(0) }; const w = this.w, s1 = lauf(D.wind, 0), s2 = lauf(D.wind, 3.1, 1.31); s1.connect(w.tief).connect(w.gt).connect(this.welt); s2.connect(w.hoch).connect(w.gh).connect(this.welt); s1.connect(w.pfeif).connect(w.gp).connect(this.welt);
     const fest = ([x, y, z], nah, roll) => { const p = c.createPanner(); p.panningModel = 'equalpower'; p.refDistance = nah; p.rolloffFactor = roll; if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z); p.connect(this.welt); return p; }; this.krone = fest([0, 50, 0], 4, 1.1); lauf(D.laub, 0).connect(w.laub).connect(this.krone); this.feuer = PLATZ.map((l, i) => { const g = G(0), p = fest([0, -99, 0], .55, 1.5); lauf(D.feuer, i, .88 + .07 * i).connect(g).connect(p); return { g, p, l: null }; });
-    this.zeit = zw(0, 60); this.tropfZeit = 1; this.windZeit = 0; this.herzZeit = 0; this.vor = { t: -1, gang: null, wund: 0, aus: -1 }; this.zaehler = {}; }
+    this.zeit = zw(0, 60); this.tropfZeit = 1; this.windZeit = 0; this.vor = { gang: null }; this.zaehler = {}; }
   laut(v) { this.aus.gain.setTargetAtTime(v * v, this.c.currentTime, .03); }
 
   /* ---- Einzelne Töne ---- */
@@ -74,18 +71,11 @@ export class Klang {
   eigen(name, ziel, laut = 1, tempo = 1, wann = 0) { this.zaehler[name] = (this.zaehler[name] || 0) + 1; const b = this.D[name], s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = Array.isArray(b) ? b[Math.random() * b.length | 0] : b; s.playbackRate.value = tempo; g.gain.value = laut; s.connect(g).connect(ziel); s.start(this.c.currentTime + wann); }
   bei(p) { return this.orte[this.n = (this.n + 1) % this.orte.length].setz(p, true); }
 
-  /* ---- Der Hieb trifft: Fleisch, Holz oder Stein ---- */
-  hieb(p, fleisch) {
-    const o = this.bei(p), holz = Math.abs(p.y - TUER.y - 1.1) < 1.3 && strecke(p.x, p.z, [TUER.x, TUER.z], TUER.ende()).d < .3; if (fleisch) { this.ton('fleisch', o, .85, zw(.72, .85)); this.ton('nass', o, .55, zw(.85, 1.05), .02); return; }
-    if (holz) { this.eigen('bohle', o, 1, zw(1.15, 1.4)); this.ton('fleisch', o, .4, zw(.92, 1.08)); this.ton('stahl', o, .10, zw(.8, .9)); return; }
-    if (DINGE.some(([x, z, r, h]) => Math.hypot(p.x - x, p.z - z) < r + .1 && p.y < hoehe(x, z) + h + .1)) { this.ton('fleisch', o, .9, zw(.92, 1.08)); this.ton('stahl', o, .10, zw(.8, .9)); return; }
-    this.ton('stahl', o, .85, zw(.92, 1.08)); this.ton('stein', o, .35, zw(.9, 1.1), .03); }
-
   /* ---- Nach jedem Bild ---- */
-  schritt(dt, ich, kam, waffe, Z) {
+  schritt(dt, ich, kam) {
     const c = this.c, n = c.currentTime, e = kam.matrixWorld.elements, h = c.listener, o = this.ohrOrt; o.x = e[12]; o.y = e[13]; o.z = e[14]; if (h.positionX) { h.positionX.value = o.x; h.positionY.value = o.y; h.positionZ.value = o.z; h.forwardX.value = -e[8]; h.forwardY.value = -e[9]; h.forwardZ.value = -e[10]; h.upX.value = e[4]; h.upY.value = e[5]; h.upZ.value = e[6]; } else { h.setPosition(o.x, o.y, o.z); h.setOrientation(-e[8], -e[9], -e[10], e[4], e[5], e[6]); }
     if (!dt) return; this.zeit += dt; this.imTor = hallig(o.x, o.z, o.y - 1.6); const weich = (q, v, t = .12) => q.setTargetAtTime(v, n, t); weich(this.ichS.gain, .2 * (1 - .8 * this.imTor)); weich(this.ichT.gain, .45 * this.imTor);
-    this.orteSuchen(dt, weich); this.umgebung(dt, weich); this.selbst(dt, ich, waffe, weich); this.brunnenhaus(dt); if (Z) this.untoter(dt, Z); }
+    this.orteSuchen(dt, weich); this.umgebung(dt, weich); this.selbst(ich); this.brunnenhaus(dt); }
 
   brunnenhaus(dt) { // Schloss, Türblatt und der Tropfen, der tief unten im Schacht aufschlägt
     const T = TUER, A = this.vorT ||= { auf: T.auf, soll: T.soll, tropf: 2 }, p = { x: T.mitte[0], y: T.y + 1.1, z: T.mitte[1] }; if (A.soll !== T.soll) { if (T.soll && T.auf < .01) this.eigen('riegel', this.bei(p), .5, zw(.95, 1.05)); A.knarz = true; }
@@ -100,28 +90,9 @@ export class Klang {
     const w = this.w, o = this.ohrOrt, b = boe(this.zeit), drin = this.drin = drinnen(o.x, o.z, o.y), frei = drin ? .22 : (1 - .55 * this.imTor) * (.75 + .45 * sanft(1.5, 4.8, abstand(o.x, o.z, o.y))); /* in den Räumen hört man den Wind nur durch die Mauern */ if ((this.windZeit -= dt) < 0) { this.windZeit = .1; const wind = (q, v) => weich(q, v, .25); wind(w.gt.gain, (.035 + .11 * b) * frei); wind(w.tief.frequency, 190 + 260 * b); wind(w.gh.gain, .035 * b * b * frei); wind(w.hoch.frequency, 900 + 1100 * b); wind(w.gp.gain, .11 * this.imTor * b * b); wind(w.pfeif.frequency, 330 + 190 * b); wind(w.laub.gain, (.02 + .12 * b) * (drin ? .08 : 1 - .6 * this.imTor)); }
     if (!drin && (this.tropfZeit -= dt) < 0) { this.tropfZeit = -Math.log(1 - Math.random()) * .62; const tor = imTor(o.x, o.z) > .3; let p = null; for (let i = 0; i < 80 && !p; i++) { const w = zw(0, ZWEI), r = zw(1.5, tor ? 4 : i < 20 ? 13 : 28), x = o.x + Math.cos(w) * r, z = o.z + Math.sin(w) * r, a = abstand(x, z, o.y); if (a > (tor ? .1 : .15) && a < (tor ? 2 : .8)) p = { x, y: hoehe(x, z, o.y), z }; } if (p) this.eigen(Math.random() < (tor ? .5 : .72) ? 'tropf' : 'tick', this.pfuetzen[this.np = (this.np + 1) % 4].setz(p, true), .06 + .32 * Math.random() ** 2, zw(.85, 1.2)); } } // von den Traufen und in den Torgängen
 
-  selbst(dt, ich, waffe, weich) {
-    const v = Math.hypot(ich.vx, ich.vz), renn = sanft(2.6, 4.4, v), A = this.vor, k = Math.floor((ich.gang - 2.0) / Math.PI), mitte = this.ich[0];
+  selbst(ich) {
+    const v = Math.hypot(ich.vx, ich.vz), renn = sanft(2.6, 4.4, v), A = this.vor, k = Math.floor((ich.gang - 2.0) / Math.PI);
     if (A.gang !== null && k > A.gang && v > .4) { // Aufsetzen, wenn der Blick am tiefsten ist
       const s = this.ich[k & 1], auf = worauf(ich.x, ich.z, ich.y + .3), nass = !auf && pfuetze(ich.x, ich.z) > .45 && !this.imTor, weichB = 1 - .55 * belag(ich.x, ich.z, ich.y), l = (.25 + .15 * klemm(v / 4.6)) * (1.55 - weichB) * .95; this.ton('schritt', s, l * (nass ? .5 : 1), zw(.93, 1.07)); this.ton('stiefel', s, l * (this.imTor > .4 ? 1.15 : .8), zw(.86, .98)); if (auf === 'holz') this.eigen('bohle', s, l * 1.35, zw(.9, 1.15)); if (nass) this.eigen('platsch', s, .20 + .16 * renn, zw(.85, 1.12)); if (Math.random() < .35 + .65 * renn) this.ton('schnalle', s, .035 + .06 * renn, zw(.9, 1.25), zw(0, .05)); if (renn > .5) this.ton('stoff', s, .06, zw(1.1, 1.3)); }
-    A.gang = k; const t = waffe.t; if (t >= 0 && (A.t < 0 || t < A.t)) { this.ton('stoff', mitte, .10, zw(1.2, 1.4)); this.ton('schnalle', mitte, .06, zw(.9, 1.1), .05); } if (t >= .27 && A.t < .27 && A.t >= 0) { this.eigen('sausen', this.ich[1], .42, zw(.95, 1.1)); this.ton('luft', this.ich[1], .30, zw(.52, .62), .05); } A.t = t;
-    if (ich.wund > A.wund + .1 && ich.ruhe < .5) { this.ton('plumps', mitte, .75, zw(.75, .9)); this.ton('fleisch', this.ich[1], .30, zw(.6, .7)); this.ton('schnalle', mitte, .22, zw(.8, 1)); this.ton('stoff', mitte, .30, zw(.9, 1.1)); } A.wund = ich.wund;
-    if (ich.aus >= .75 && A.aus < .75 && A.aus >= 0) { this.ton('plumps', mitte, .9, .62); this.ton('stoff', mitte, .4, .8); this.ton('schnalle', mitte, .3, .8, .04); } A.aus = ich.aus; const fern = ich.aus < 0 ? 0 : sanft(.35, 1.4, ich.aus) * (1 - sanft(1.9, 3, ich.aus)); weich(this.ohr.frequency, 20000 * (520 / 20000) ** Math.max(sanft(.22, 1, ich.zeig), fern), .06); weich(this.welt.gain, 1 - .8 * fern);
-    if (ich.zeig > .28) { if ((this.herzZeit -= dt) < 0) { this.herzZeit = misch(.95, .58, klemm(ich.zeig)); this.eigen('herz', this.aus, .75 * sanft(.24, .8, ich.zeig)); } } else this.herzZeit = 0; }
-
-  /* ---- Der Zombie ---- */
-  rede(name, laut, tempo, wann = 0) { // nur eine Stimme zur Zeit; der Mund geht mit
-    if (this.stimme) { const { s, g } = this.stimme, n = this.c.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n + wann, .03); s.stop(n + wann + .2); } const t = this.ton(name, this.mund.ein, laut, tempo, wann); this.stimme = t; this.mundT = -wann; this.mundD = t ? t.dauer : 0; }
-  untoter(dt, Z) {
-    const A = this.vorZ ||= { zustand: Z.zustand, hiebe: Z.hiebe, t: 0, f: Z.seiten.map(f => f.t), rast: 2, kette: 9, y: null, rumpf: 9, glied: 9, broeckel: 0, d: null }, W = Z.zustand, neu = W !== A.zustand, kopf = Z.P[Z.nr.kopf]; this.mund.setz(kopf); const ab = Math.hypot(kopf.x - this.ohrOrt.x, kopf.z - this.ohrOrt.z); this.mundT = (this.mundT || 0) + dt; { const q = this.mundD ? this.mundT / this.mundD : 1; Z.mund = q > 0 && q < 1 ? Math.sin(Math.PI * q ** .7) * (.8 + .2 * Math.sin(this.mundT * 19)) : 0; }
-    if (neu && W === 'kommt' && A.zustand === 'steht') { this.rede('stoehnt', 1, zw(.72, .8)); A.rast = zw(2.6, 4); } else if (neu && W === 'schlaegt') this.rede('wuetend', 1.05, zw(.82, .95)); else if (neu && W === 'liegt') { this.rede('stirbt', 1.05, zw(.58, .66)); A.y = null; A.rumpf = A.glied = 9; } else if (Z.hiebe > A.hiebe && Z.lebt) { this.rede('schmerz', 1, zw(.80, .92)); A.rast = zw(1.6, 3); }
-    if (W === 'schlaegt' && Z.t >= .47 && A.t < .47) this.eigen('sausen', this.bei(Z.P[Z.nr['hand' + (Z.arm ? 'R' : 'L')]]), .30, zw(.7, .8)); if ((W === 'steht' || W === 'kommt') && (A.rast -= dt) < 0) { const s = W === 'steht'; this.rede(s ? 'ruhig' : 'stoehnt', s ? .5 : zw(.7, .95), s ? zw(.62, .75) : zw(.68, .88)); A.rast = this.mundD + (s ? zw(3, 6.5) : zw(1.2, 3.2) * misch(1, 1.7, sanft(3, 10, ab))); }
-    if (Z.lebt) { Z.seiten.forEach((f, i) => { const vor = A.f[i]; if (f.v < 0) { if (vor >= 0 && f.t < 0) { const o = this.bei(f.p); this.ton('sohle', o, .5, zw(.74, .88)); this.ton('nass', o, .07, zw(1.2, 1.5)); } } else { if (vor < 0 && f.t >= 0) { const r = zw(.50, .60); this.ton('schleif', this.bei(f.p), .42, r, 0, f.dauer * 1.05); } if (vor >= 0 && f.t < 0) this.ton('sohle', this.bei(f.p), .22, zw(.62, .7)); } A.f[i] = f.t; }); } // das gesunde Bein patscht auf, das kranke schleift nach
-    { const p = Z.P[Z.nr.kette], x = Z.kP.x - p.x, y = Z.kP.y - p.y, z = Z.kP.z - p.z, l = Math.hypot(x, y, z) || 1; A.kette += dt; if (A.d && Z.da) { const w = Math.hypot(x / l - A.d[0], y / l - A.d[1], z / l - A.d[2]) / dt; this.schwung = Math.max(w, (this.schwung || 0) * Math.exp(-dt * 6)); if (w > 4 && A.kette > .55) { A.kette = 0; this.ton('kette', this.bei(p), .08 + .3 * klemm((w - 4) / 10), zw(1, 1.3), 0, .5); } } A.d = [x / l, y / l, z / l]; }
-    if (W === 'liegt') { // Aufschlag: ein Punkt fiel eben noch und tut es jetzt nicht mehr
-      const y = Z.pkt.map(q => q.p.y); if (A.y) { const best = [-1, -1], bv = [-1, -1]; A.rumpf += dt; A.glied += dt; y.forEach((q, i) => { const v = (q - A.y[i]) / dt, alt = A.v[i], g = i < 4 ? 0 : 1; A.v[i] = Math.min(v, alt * Math.exp(-dt * 5)); if (alt < -1 && v > alt * .35) { A.v[i] = 0; if (alt < bv[g]) { bv[g] = alt; best[g] = i; } } });
-        if (best[0] >= 0 && A.rumpf > .16) { A.rumpf = 0; const o = this.bei(Z.pkt[best[0]].p); this.ton('plumps', o, .45 + .5 * klemm(-bv[0] / 4), zw(.62, .75)); this.ton('stoff', o, .3, .9); }
-        if (best[1] >= 0 && A.glied > .10) { A.glied = 0; const o = this.bei(Z.pkt[best[1]].p); this.ton('sohle', o, .2 + .4 * klemm(-bv[1] / 5), zw(.6, .75)); if (Math.random() < .5) this.ton('kette', o, .16, zw(1, 1.2)); } } else A.v = y.map(() => 0); A.y = y;
-      const w = Z.u.uWeg.value; if (w > 0 && (A.broeckel -= dt) < 0) { A.broeckel = zw(.16, .42); this.ton('broeckel', this.bei(Z.P[0]), .22 * Math.sin(Math.PI * klemm(w * .9 + .1)), zw(.7, 1.2)); if (Math.random() < .3) this.ton('schleif', this.bei(Z.P[0]), .10, zw(.6, .9)); } }
-    A.zustand = W; A.hiebe = Z.hiebe; A.t = Z.t; }
+    A.gang = k; }
 }

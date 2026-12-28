@@ -35,7 +35,7 @@ export const hoch = (b, g, glatt) => { if (!b.st) return misch(b.ya, b.yb, klemm
 
 /* Netz der Wege über die Böden: Knoten sind die Enden der Streifen und die Stellen, an denen sie einander berühren; am Boden führen Einstiege hinein */
 export const KNOTEN = []; { const kn = (x, y, h, b, bodenNah = false) => { const k = { x, y, h, zu: [], b: [b], unten: bodenNah, i: KNOTEN.length }; KNOTEN.push(k); return k; }, je = BOEDEN.map(() => []);
-  for (const b of BOEDEN) { if (b.raum) continue; /* in den Räumen sucht weg.js auf einem feinen Raster */ const l = linie(b.a, b.b), n = Math.max(1, Math.ceil(l.L / 5)); for (let k = 0; k <= n; k++) { const s = l.L * k / n, p = l.p(s); je[b.i].push(kn(...p, hoch(b, { s, L: l.L }, true), b.i)); } if (b.st) { const e = l.p(-Math.min(.6, b.vor - .3)); je[b.i].unshift(kn(...e, b.ya, b.i, b.unten)); } else if (b.unten) je[b.i][0].unten = true; }
+  for (const b of BOEDEN) { if (b.raum) continue; /* in den Räumen sucht test/hausnetz.js auf einem feinen Raster */ const l = linie(b.a, b.b), n = Math.max(1, Math.ceil(l.L / 5)); for (let k = 0; k <= n; k++) { const s = l.L * k / n, p = l.p(s); je[b.i].push(kn(...p, hoch(b, { s, L: l.L }, true), b.i)); } if (b.st) { const e = l.p(-Math.min(.6, b.vor - .3)); je[b.i].unshift(kn(...e, b.ya, b.i, b.unten)); } else if (b.unten) je[b.i][0].unten = true; }
   const verb = (a, c) => { const w = Math.hypot(a.x - c.x, a.y - c.y, a.h - c.h); a.zu.push([c, w]); c.zu.push([a, w]); };
   for (const b of BOEDEN) for (let k = 1; k < je[b.i].length; k++) verb(je[b.i][k - 1], je[b.i][k]);
   // Zwei Streifen, die sich auf gleicher Höhe schneiden: der Schnittpunkt der Mittellinien wird Knoten in beiden, sonst das nächste Ende

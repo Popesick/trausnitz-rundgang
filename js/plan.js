@@ -144,4 +144,4 @@ export const LATERNEN = [ // x, y, Höhe über dem Boden, Stärke, Reichweite
   [...auf2(8.05, 1.45), 3.65, 7, 9, 9.69], [...auf2(.8, 1.5), 11.55, 5, 8, 17.9], [...auf2(4.6, -1.75), 7.35, 5.5, 8, 13.7], [...auf2(4.6, -1.75), 11.7, 5.5, 8, 18.05], [-11.9, -55.95, 2.75, 5, 7, 9.5],
 ];
 export const BRUNNEN = [-8.95, -45.9];
-export const START = { x: 132.4, y: -111.2, blick: [118, -110.6] }, ZOMBIE = { x: 40, y: -118 };
+export const START = { x: 132.4, y: -111.2, blick: [118, -110.6] };

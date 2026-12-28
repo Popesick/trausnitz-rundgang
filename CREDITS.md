@@ -12,20 +12,16 @@ Bauteile, Shader, Licht, Bäume, Bewegungen sowie Wind, Tropfen, Laternenfeuer u
 
 Farben, Fensterreihen, Laubengänge, die überdachte Hoftreppe und der Ziehbrunnen sind nach Fotos auf Wikimedia Commons eingetragen. Die Fotos selbst sind nicht enthalten. Die Bilder der Narrentreppe sind nach Beschreibungen der echten Treppe neu erfunden, kein Foto und kein altes Bild steckt darin.
 
-## Oberflächen, Zombie und Ton
+## Oberflächen, Figuren und Ton
 
 | Was | Quelle | Lizenz |
 |---|---|---|
-| Stein `rock_08`, Putz `white_rough_plaster`, Holz `rough_wood`, Leder `brown_leather`, Erde `brown_mud`, Rinde `bark_brown_02` | [Poly Haven](https://polyhaven.com/textures) | CC0 |
+| Stein `rock_08`, Putz `white_rough_plaster`, Holz `rough_wood`, Erde `brown_mud`, Rinde `bark_brown_02` | [Poly Haven](https://polyhaven.com/textures) | CC0 |
 | Metall `Metal002`, Moos `Moss002`, Blätter `LeafSet027` und `LeafSet017` | [ambientCG](https://ambientcg.com) | CC0 |
-| Zombie: Grundkörper, Skelett, Gewichte, Formregler und Hautfoto `old_lightskinned_male` | [MakeHuman](https://github.com/makehumancommunity) | CC0 |
 | Gemalte Figuren der Narrentreppe: Grundkörper und Skelett; Haltung, Kostüme und Malweise sind eigene Arbeit, das Malprogramm liegt im Projekt „Deus Tecum“ (`werkzeuge/malerei.mjs`) | [MakeHuman](https://github.com/makehumancommunity) | CC0 |
-| Stimme des Zombies; Luftzug des Schwerts | [Zombies Sound Pack](https://opengameart.org/content/zombies-sound-pack) und [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) von artisticdude | CC0 |
-| Schritte auf Stein, schleifender Fuß | [Fantozzi's Footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) von Fantozzi | CC0 |
-| Stiefel, Aufprall, Gürtelschnalle | [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) von Vehicle | CC0 |
-| Stahl auf Stein | [20 Sword Sound Effects](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) von StarNinjas | CC0 |
-| Kette, Steine, Nasses | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) von rubberduck | CC0 |
-| Bloße Füße, Hieb, Stoff | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) von Kenney | CC0 |
+| Schritte auf Stein | [Fantozzi's Footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) von Fantozzi | CC0 |
+| Stiefel, Gürtelschnalle | [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) von Vehicle | CC0 |
+| Stoff | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) von Kenney | CC0 |
 | three.js (r188) | [threejs.org](https://threejs.org) | MIT, siehe `lib/LICENSE` |
 
-Die Scans sind verkleinert und umgepackt: Farbe und Höhe in `*_f.webp`, Normale und Rauheit in `*_n.jpg`. Zombie und Aufnahmen stammen fertig aus dem Projekt „Bergstadt“; dort liegen auch die Skripte, die sie zusammenbauen.
+Die Scans sind verkleinert und umgepackt: Farbe und Höhe in `*_f.webp`, Normale und Rauheit in `*_n.jpg`. Die Aufnahmen liegen hintereinander in `klang/klang.mp3`, wo welche beginnt, steht in `klang/klang.json`.

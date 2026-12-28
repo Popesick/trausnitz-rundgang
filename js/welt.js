@@ -63,5 +63,4 @@ export const pfuetze = (x, z) => { if (!imFeinen(x, z, 1)) return 0; const h = D
 export const LATERNEN = [...P.LATERNEN.map(([x, y, h, i, r, decke]) => ({ p: [x, 0, -y], h, i, r, decke })), ...LICHTER.map(l => ({ p: [l.x, 0, -l.y], h: l.h, i: l.i, r: l.r, hoch: l.boden + .5, innen: l }))]; LATERNEN.forEach((l, i) => { l.f = i * 2.1; });
 LATERNEN.forEach(l => { if (l.innen) return; const g = gang(l.p[0], -l.p[2], P.BRUECKE); if (g.s > 0 && g.s < g.L && Math.abs(g.q) < 3) l.hoch = 9; });
 export const START = { x: P.START.x, z: -P.START.y, y: 0, dreh: Math.atan2(P.START.x - P.START.blick[0], -P.START.y + P.START.blick[1]), neig: .05 };
-export const ZOMBIEORT = { x: P.ZOMBIE.x, z: -P.ZOMBIE.y };
 export const DINGE = [[P.BRUNNEN[0], -P.BRUNNEN[1], .78, .9], (() => { const [s, q, , h] = P.BRUNNENHAUS.kranz, p = B.BRUNN.p(s, q); return [p[0], -p[1], .60, h]; })()]; // runde Hindernisse: x, z, Halbmesser, Höhe

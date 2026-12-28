@@ -37,28 +37,28 @@ void main(){float z=texelFetch(tA,ivec2(gl_FragCoord.xy),0).g;vec3 r=mat3(uKM)*o
     this.nebW = bildpass(`uniform sampler2D tA,tN;uniform ivec2 uR;void main(){ivec2 P=ivec2(gl_FragCoord.xy),M=textureSize(tA,0)-1;float z=texelFetch(tA,P,0).g,g=0.;vec4 s=vec4(0.);for(int i=-2;i<=2;i++){ivec2 q=clamp(P+uR*i,ivec2(0),M);float w=(3.-abs(float(i)))*(max(0.,1.-abs(texelFetch(tA,q,0).g-z)/(z*.08+.05))+.0005);s+=texelFetch(tN,q,0)*w;g+=w;}aus=s/g;}`, { tA: { value: null }, tN: { value: null }, uR: { value: [1, 0] } });
 
     /* Zeitliche Glättung: jedes Bild ist um einen Bruchteil eines Pixels versetzt, das alte Bild wird an die neue Stelle geholt und nur behalten, soweit es zur Umgebung passt. */
-    this.zeitl = bildpass(`${TIEFE}uniform sampler2D tB,tAlt;uniform mat4 uKM,uPVa,uWW;uniform float uNeu;
+    this.zeitl = bildpass(`${TIEFE}uniform sampler2D tB,tAlt;uniform mat4 uKM,uPVa,uWW,uWL;uniform float uZwei;uniform float uNeu;
 vec3 yc(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),c.r*.5-c.b*.5,-c.r*.25+c.g*.5-c.b*.25);} vec3 rg(vec3 c){return vec3(c.x+c.y-c.z,c.x+c.z,c.x-c.y-c.z);}
 void main(){ivec2 P=ivec2(gl_FragCoord.xy),M=textureSize(tB,0)-1;vec3 c=yc(texelFetch(tB,P,0).rgb);if(!(c.x<2.))c=vec3(.3,0.,0.);vec3 m=c,q=c*c;float d=texelFetch(tT,P,0).r;ivec2 best=P;
  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){if(x==0&&y==0)continue;ivec2 s=clamp(P+ivec2(x,y),ivec2(0),M);vec3 n=yc(texelFetch(tB,s,0).rgb);if(!(n.x<2.))n=c;m+=n;q+=n*n;if((x+y&1)==0){float e=texelFetch(tT,s,0).r;if(e<d){d=e;best=s;}}}
- m/=9.;q=sqrt(max(q/9.-m*m,0.));vec2 v=(vec2(best)+.5)/uB;bool wa=d<.07;float z=lin(wa?d/.06:d);vec4 p=uKM*vec4(ort(v,z),1.);if(wa)p=uWW*p;vec4 a=uPVa*p;vec2 w=u+(a.xy/a.w*.5+.5-v);float be=texelFetch(tB,best,0).a;bool we=be>1.5;if(we){be-=2.;vec2 k=vec2(mod(be,32.),floor(be/32.))-16.;w=u-sign(k)*k*k/225.*24./uB;}
+ m/=9.;q=sqrt(max(q/9.-m*m,0.));vec2 v=(vec2(best)+.5)/uB;bool wa=d<.07;float z=lin(wa?d/.06:d);vec4 p=uKM*vec4(ort(v,z),1.);if(wa)p=(v.x<uZwei?uWL:uWW)*p;vec4 a=uPVa*p;vec2 w=u+(a.xy/a.w*.5+.5-v);float be=texelFetch(tB,best,0).a;bool we=be>1.5;if(we){be-=2.;vec2 k=vec2(mod(be,32.),floor(be/32.))-16.;w=u-sign(k)*k*k/225.*24./uB;}
  if(uNeu>.5||w.x<0.||w.y<0.||w.x>1.||w.y>1.){aus=vec4(rg(c),wa?0.:we?.5:1.);return;}
  // altes Bild scharf abtasten (Catmull-Rom mit fünf Zugriffen)
  vec2 k=w*uB,t1=floor(k-.5)+.5,f=k-t1,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,t0=(t1-1.)/uB,t3=(t1+2.)/uB,t12=(t1+w2/w12)/uB;
  vec4 h=vec4(texture(tAlt,vec2(t12.x,t0.y)).rgb,1.)*w12.x*w0.y+vec4(texture(tAlt,vec2(t0.x,t12.y)).rgb,1.)*w0.x*w12.y+vec4(texture(tAlt,t12).rgb,1.)*w12.x*w12.y+vec4(texture(tAlt,vec2(t3.x,t12.y)).rgb,1.)*w3.x*w12.y+vec4(texture(tAlt,vec2(t12.x,t3.y)).rgb,1.)*w12.x*w3.y;
  vec3 al=yc(max(h.rgb/h.a,0.)),e=q*1.35+.0015,r=(al-m)/e;float o=max(abs(r.x),max(abs(r.y),abs(r.z)));if(o>1.)al=m+(al-m)/o;
  float weg=length((w-u)*uB),neu=mix(.085,.16,clamp(weg*.05,0.,1.));if(we)neu=max(neu,.16);float va=texture(tAlt,w).a;if(!wa&&(we?va<.25:va<.98))neu=.65; // hier war eben noch die Waffe oder der Tote
- aus=vec4(clamp(rg(mix(al,c,neu)),0.,.9999),wa?0.:we?.5:1.);}`, { tT, uPr: pr, uB, uKorn, tB: { value: null }, tAlt: { value: null }, uKM: { value: kam.matrixWorld }, uPVa: { value: new T.Matrix4() }, uWW: { value: new T.Matrix4() }, uNeu: { value: 1 } });
+ aus=vec4(clamp(rg(mix(al,c,neu)),0.,.9999),wa?0.:we?.5:1.);}`, { tT, uPr: pr, uB, uKorn, tB: { value: null }, tAlt: { value: null }, uKM: { value: kam.matrixWorld }, uPVa: { value: new T.Matrix4() }, uWW: { value: new T.Matrix4() }, uWL: { value: new T.Matrix4() }, uZwei: { value: 0 }, uNeu: { value: 1 } });
 
     this.kopie = bildpass(`${AUF}uniform sampler2D tB;void main(){aus=vec4(min(auf(texture(tB,u).rgb,.04),vec3(24.)),1.);}`, { tB: { value: null } });
     this.blume = bildpass(`uniform sampler2D tV;void main(){vec3 s=vec3(0.);vec2 g=1./vec2(textureSize(tV,0));for(int l=1;l<7;l++){vec2 d=g*exp2(float(l));vec3 q=vec3(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)q+=textureLod(tV,u+vec2(x,y)*d,float(l)).rgb*float((2-abs(x))*(2-abs(y)));s+=q/16.*(l<4?.22:.115);}aus=vec4(s,1.);}`, { tV: { value: null } });
-    this.aus = bildpass(`${AUF}${IGN}uniform sampler2D tB,tBl;uniform vec2 uB;uniform float uZeit,uWund,uDunkel;
+    this.aus = bildpass(`${AUF}${IGN}uniform sampler2D tB,tBl;uniform vec2 uB;uniform float uZeit;
 vec3 film(vec3 c){const mat3 A=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);c=A*(c*1.5);c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(B*c,0.,1.);}
 void main(){vec2 g=1./uB;vec3 c=texture(tB,u).rgb,a=texture(tB,u+vec2(g.x,0.)).rgb,b=texture(tB,u-vec2(g.x,0.)).rgb,d=texture(tB,u+vec2(0.,g.y)).rgb,e=texture(tB,u-vec2(0.,g.y)).rgb;vec3 lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e)));
  c=clamp(c+(c*4.-a-b-d-e)*.16,lo,hi);c=auf(c,.015);c=mix(c,texture(tBl,u).rgb,.085); // nachschärfen, dezentes Bloom
- vec2 q=u-.5;c*=1.-dot(q,q)*.55;c=film(c);if(uWund>0.){float r=smoothstep(.75-.45*uWund,.95-.25*uWund,length(q)*1.5);c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.62,.30,.24),r*.9*min(1.,uWund*1.6));c*=1.-r*.45*uWund;}c*=1.-uDunkel;float y=dot(c,vec3(.33));c=mix(c,c*vec3(.93,.985,1.075),(1.-smoothstep(0.,.35,y))*.8);c=pow(c,vec3(1./2.3));
- float n=ign(gl_FragCoord.xy+fract(uZeit*7.31)*61.)+ign(gl_FragCoord.yx*1.37+fract(uZeit*5.17)*83.)-1.;c+=n*(.012*(1.-y)+.004);aus=vec4(c,1.);}`, { tB: { value: null }, tBl: { value: null }, uB, uZeit: U.uZeit, uWund: U.uWund, uDunkel: U.uDunkel });
-    this.vorPV = new T.Matrix4(); this.glatt = new T.Matrix4(); this.waffeVor = new T.Matrix4(); this.erst = true;
+ vec2 q=u-.5;c*=1.-dot(q,q)*.55;c=film(c);float y=dot(c,vec3(.33));c=mix(c,c*vec3(.93,.985,1.075),(1.-smoothstep(0.,.35,y))*.8);c=pow(c,vec3(1./2.3));
+ float n=ign(gl_FragCoord.xy+fract(uZeit*7.31)*61.)+ign(gl_FragCoord.yx*1.37+fract(uZeit*5.17)*83.)-1.;c+=n*(.012*(1.-y)+.004);aus=vec4(c,1.);}`, { tB: { value: null }, tBl: { value: null }, uB, uZeit: U.uZeit });
+    this.vorPV = new T.Matrix4(); this.glatt = new T.Matrix4(); this.waffeVor = [new T.Matrix4(), new T.Matrix4()]; this.erst = true;
   }
   groesse(b, h) {
     for (const k of ['hdr', 'tief', 'a1', 'a2', 'n1', 'n2', 'z1', 'z2', 'vorher', 'bl']) this[k]?.dispose(); const hb = Math.ceil(b / 2), hh = Math.ceil(h / 2), H = T.HalfFloatType, o = { depthBuffer: false, type: H, minFilter: T.NearestFilter, magFilter: T.NearestFilter }, li = { depthBuffer: false, type: H, minFilter: T.LinearFilter, magFilter: T.LinearFilter }, Z = (b, h, o) => new T.WebGLRenderTarget(b, h, o);
@@ -68,15 +68,15 @@ void main(){vec2 g=1./uB;vec3 c=texture(tB,u).rgb,a=texture(tB,u+vec2(g.x,0.)).r
   }
   weg() { for (const k of ['hdr', 'tief', 'a1', 'a2', 'n1', 'n2', 'z1', 'z2', 'vorher', 'bl']) this[k]?.dispose(); for (const k of ['ao', 'weich', 'neb', 'nebW', 'zeitl', 'kopie', 'blume', 'aus']) this[k].dispose(); }
   tiefeUebernehmen() { const R = this.R, g = R.getContext(), f = t => R.properties.get(t).__webglFramebuffer; R.setRenderTarget(this.hdr); R.clear(true, true, false); R.state.bindFramebuffer(g.READ_FRAMEBUFFER, f(this.tief)); R.state.bindFramebuffer(g.DRAW_FRAMEBUFFER, f(this.hdr)); g.blitFramebuffer(0, 0, this.b, this.h, 0, 0, this.b, this.h, g.DEPTH_BUFFER_BIT, g.NEAREST); R.state.bindFramebuffer(g.READ_FRAMEBUFFER, null); }
-  zeichne(welt, tiefe, waffe) {
+  zeichne(welt, tiefe, waffe, links) { // links: Lage der linken Hand
     const R = this.R, k = this.kam, y = Math.tan(k.fov * Math.PI / 360), P = k.projectionMatrix.elements, [jx, jy] = HALTON[this.nr % 8]; this.nr++; U.uKorn.value = (this.nr % 32) * 5.588238; this.pr.set(y * k.aspect, y, k.near, k.far); U.uPr.value.copy(this.pr);
-    this.glatt.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse); const p8 = P[8], p9 = P[9]; P[8] += (jx - .5) * 2 / this.b; P[9] += (jy - .5) * 2 / this.h; U.uPW.value.copy(k.projectionMatrix); U.uPV.value.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse); U.uPVg.value.copy(this.glatt);
+    this.glatt.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse); const p8 = P[8], p9 = P[9]; P[8] += (jx - .5) * 2 / this.b; P[9] += (jy - .5) * 2 / this.h; U.uPW.value.copy(k.projectionMatrix); U.uPV.value.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse);
     U.uPVvor.value.copy(this.erst ? this.glatt : this.vorPV); U.tVor.value = this.erst ? null : this.vorher.texture; const M = this.marke || (() => {}); M('start'); tiefe(this.tief); M('Tiefe');
     zeichne(R, this.ao, this.a1); const w = this.weich.uniforms; w.tA.value = this.a1.texture; w.uR.value = [1, 0]; zeichne(R, this.weich, this.a2); w.tA.value = this.a2.texture; w.uR.value = [0, 1]; zeichne(R, this.weich, this.a1); U.tAO.value = this.a1.texture; M('Verdeckung');
     this.neb.uniforms.tA.value = this.a1.texture; zeichne(R, this.neb, this.n1); const n = this.nebW.uniforms; n.tA.value = this.a1.texture; n.tN.value = this.n1.texture; n.uR.value = [1, 0]; zeichne(R, this.nebW, this.n2); n.tN.value = this.n2.texture; n.uR.value = [0, 1]; zeichne(R, this.nebW, this.n1); U.tNebel.value = this.n1.texture; M('Nebel');
     this.tiefeUebernehmen(); R.autoClear = false; welt(this.hdr); R.autoClear = true; M('Welt');
-    const z = this.zeitl.uniforms; z.tB.value = this.hdr.texture; z.tAlt.value = this.z1.texture; z.uPVa.value.copy(this.vorPV); z.uWW.value.copy(waffe).invert().premultiply(this.waffeVor); z.uNeu.value = this.erst ? 1 : 0; zeichne(R, this.zeitl, this.z2); [this.z1, this.z2] = [this.z2, this.z1]; M('Glättung');
+    const z = this.zeitl.uniforms; z.tB.value = this.hdr.texture; z.tAlt.value = this.z1.texture; z.uPVa.value.copy(this.vorPV); z.uWW.value.copy(waffe).invert().premultiply(this.waffeVor[0]); z.uZwei.value = links ? .5 : 0; if (links) z.uWL.value.copy(links).invert().premultiply(this.waffeVor[1]); z.uNeu.value = this.erst ? 1 : 0; zeichne(R, this.zeitl, this.z2); [this.z1, this.z2] = [this.z2, this.z1]; M('Glättung');
     this.kopie.uniforms.tB.value = this.z1.texture; zeichne(R, this.kopie, this.vorher); this.blume.uniforms.tV.value = this.vorher.texture; zeichne(R, this.blume, this.bl); const a = this.aus.uniforms; a.tB.value = this.z1.texture; a.tBl.value = this.bl.texture; zeichne(R, this.aus, null); M('Ausgabe');
-    P[8] = p8; P[9] = p9; this.vorPV.copy(this.glatt); this.waffeVor.copy(waffe); this.erst = false;
+    P[8] = p8; P[9] = p9; this.vorPV.copy(this.glatt); this.waffeVor[0].copy(waffe); if (links) this.waffeVor[1].copy(links); this.erst = false;
   }
 }

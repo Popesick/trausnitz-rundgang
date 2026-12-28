@@ -1,6 +1,6 @@
-// Wegsuche für den Zombie. Am Boden: ein grobes Netz um das Ziel, von ihm aus geflutet. Über Treppen, Wehrgang und Lauben: das Knotennetz aus boeden.js.
+// Wegsuche für die Prüfungen: Findet jemand zu Fuß überall hin? Am Boden: ein grobes Netz um das Ziel, von ihm aus geflutet. Über Treppen, Wehrgang und Lauben: das Knotennetz aus boeden.js.
 // In den Räumen: das Netz aus hausnetz.js. Er geht zum fernsten Punkt des Weges, den er in gerader Linie erreicht.
-import { hoehe, geht } from './welt.js'; import { KNOTEN, steht } from './boeden.js'; import { imHaus, imHausnetz, VORM_HAUS } from './hausnetz.js';
+import { hoehe, geht } from '../js/welt.js'; import { KNOTEN, steht } from '../js/boeden.js'; import { imHaus, imHausnetz, VORM_HAUS } from './hausnetz.js';
 const W = 72, H = W / 2, RAD = .34; // Felder zu 1 m
 const ort = k => ({ x: k.x, z: -k.y, y: k.h });
 export class Weg {

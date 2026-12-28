@@ -1,7 +1,7 @@
 // Wegsuche in der inneren Burg: ein festes Netz aus Feldern zu 35 cm über Räume, Treppen, Lauben und Burghof, mit fünf Ebenen übereinander. Jedes Feld wird nur einmal vermessen.
 // Vom Ziel aus geflutet, weiß jedes Feld, wohin es weitergeht. Kein DOM.
-import { hoehe, abstand, TUER, RIEGEL } from './welt.js';
-import { TUEREN } from './raeume.js';
+import { hoehe, abstand, TUER, RIEGEL } from '../js/welt.js';
+import { TUEREN } from '../js/raeume.js';
 const F = .35, X0 = -49, Z0 = -24, N = 241, M = 243, S = 5, NF = N * M, UNTEN = 3.4, STOCK = 2.3, RAD = .29;
 const H = new Float32Array(NF * S), K = new Uint8Array(NF * S), reihe = new Int32Array(NF * S); // K: 1 frei, 2 aus dieser Höhe versperrt
 const ebene = h => Math.floor((h - UNTEN) / STOCK), X = c => X0 + (c % N + .5) * F, Z = c => Z0 + ((c % NF) / N | 0) * F + F / 2;
