@@ -14,9 +14,6 @@ const BREIT = `#define SONNE_BREITE ${SONNE_BREITE}.
 `;
 // Bei der Waffe wird der Sonnenschatten je Eckpunkt berechnet: ganz nah am Auge sähe man sonst das Korn der weichen Schatten.
 const VERT = `
-#ifdef WAFFE
-#define ECKLICHT
-#endif
 #ifdef ECKLICHT
 ${PI}${BREIT}${LICHT}
 out float vSs;
@@ -36,7 +33,7 @@ in vec4 mitte;
 uniform sampler2D tBoden;uniform vec3 uBoden;vec4 bodenK(vec2 p){return textureLod(tBoden,(p-uBoden.xy)*uBoden.z,0.);}
 #endif
 #endif
- out vec3 vP,vN; out vec2 vU; out vec4 vD,vE; uniform mat4 uPW;
+ out vec3 vP,vN; out vec2 vU; out vec4 vD,vE;
 void main(){
 #ifdef USE_INSTANCING
  mat4 MM=modelMatrix*instanceMatrix;
@@ -60,11 +57,7 @@ void main(){
 #ifdef USE_INSTANCING_COLOR
  vD.w=fract(vD.w*.35+instanceColor.r);vE.y*=instanceColor.g;vD.z=instanceColor.b;
 #endif
-#ifdef WAFFE
- gl_Position=uPW*viewMatrix*p; gl_Position.z=mix(-gl_Position.w,gl_Position.z,.06);vSs=.5*(sonnenS(p.xyz,normalize(vN),0.)+sonnenS(p.xyz,normalize(vN),1.1));
-#else
  gl_Position=projectionMatrix*viewMatrix*p;
-#endif
 #ifdef LEICHT
  {vec3 n=normalize(vN);if(dot(n,cameraPosition-p.xyz)<0.)n=-n;vSs=sonneKurz(p.xyz,uSonne*3.);float lam;vUm=gi(p.xyz,n,lam);vUm+=uWarm*lam*uLatF[0].y;for(int k=0;k<LAMPEN;k++){vec3 l=uLat[k].xyz-p.xyz;float d2=dot(l,l),r=uLat[k].w;if(d2<r*r){float ab=1.-pow(sqrt(d2)/r,4.);vUm+=uWarm*uLatF[k].x*ab*ab/(d2+.75)*(.25+.75*max(dot(n,l)/sqrt(d2),0.))*latS(k,p.xyz,n);}}}
 #endif
@@ -86,7 +79,7 @@ in vec3 vP,vN; in vec2 vU; in vec4 vD,vE; layout(location=0) out vec4 aus;
 uniform sampler2D tF,tN,tM; uniform float uNass,uSonde;float nassH,drin; uniform vec2 uBild; uniform sampler2D tAO;
 ${PI}${HIMMEL}${DUNST}
 ${BREIT}${LICHT}
-#if defined(WAFFE)||defined(LEICHT)
+#if defined(LEICHT)
 in float vSs;
 #endif
 #ifdef LEICHT
@@ -97,13 +90,8 @@ vec3 N0,V; vec3 farbe,N; float rau,metall,ao,durch; vec3 glut;
 mat3 tbn(vec3 n,vec2 uv){vec3 a=dFdx(vP),b=dFdy(vP);vec2 s=dFdx(uv),t=dFdy(uv);vec3 p=cross(b,n),q=cross(n,a),x=p*s.x+q*t.x,y=p*s.y+q*t.y;float m=inversesqrt(max(dot(x,x),dot(y,y))+1e-12);return mat3(x*m,y*m,n);}
 uniform highp sampler2D tTiefe,tVor;uniform mat4 uPV,uPVvor;uniform vec4 uPr;
 float aoHol(){vec2 p=gl_FragCoord.xy*.5-.5,f=fract(p);ivec2 b=ivec2(floor(p)),M=textureSize(tAO,0)-1;float z=1./gl_FragCoord.w,s=0.,g=0.;vec4 nb=vec4(0.);
-#ifdef WAFFE
- z=dot(vP-cameraPosition,-vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z));
-#endif
  for(int i=0;i<4;i++){ivec2 o=ivec2(i&1,i>>1);vec2 t=texelFetch(tAO,clamp(b+o,ivec2(0),M),0).rg;float w=((o.x==1?f.x:1.-f.x)*(o.y==1?f.y:1.-f.y)+.02)*(max(0.,1.-abs(t.g-z)/(z*.03+.02))+.001);s+=t.r*w;g+=w;nb+=texelFetch(tNebel,clamp(b+o,ivec2(0),M),0)*w;}
-#ifndef WAFFE
  nebel=nb/g;
-#endif
  return s/g;}
 // Spiegelung im Bildraum: Strahl durch das Tiefenbild, Farbe aus dem letzten Bild
 vec4 spiegel(vec3 p,vec3 r,float rauh){if(uGuete<.5||uSonde>.5)return vec4(0.);int n=uGuete>1.5?26:14;float j=ign(gl_FragCoord.xy+3.+uKorn),t=.05,dt=.10,lt=0.;for(int i=0;i<n;i++){lt=t;t+=dt*(.6+.8*j*float(i==0));dt*=uGuete>1.5?1.22:1.42;vec4 q=uPV*vec4(p+r*t,1.);if(q.w<.05)break;vec2 u=q.xy/q.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float zs=uPr.z*uPr.w/(uPr.w-texture(tTiefe,u).r*(uPr.w-uPr.z));float d=q.w-zs;
@@ -131,7 +119,7 @@ void main(){
 #endif
  vec3 L=uSonne;float nl=dot(N,L);vec3 licht=vec3(0.),glanz=vec3(0.);
  if((nl>0.&&dot(N0,L)>-.05)||durch>0.){
-#if defined(WAFFE)||defined(LEICHT)
+#if defined(LEICHT)
   ss=vSs;
 #elif !defined(FERN)
   ss=sonnenS(vP,N0*(dot(N0,L)<0.?-1.:1.),dr);
@@ -147,11 +135,8 @@ void main(){
   licht+=S*(n+w*.5);vec3 H=normalize(V+l);float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.);glanz+=S*n*D_GGX(nh,max(a,.012))*V_S(nv,n,a)*(F0+(1.-F0)*pow(klemm(1.-vh),5.))*PI;}
  float lam;vec3 G=gi(vP,N,lam);ao*=sao;licht+=(G+uWarm*lam*uLatF[0].y)*ao;
  vec3 rf=reflect(-V,N);rf=normalize(mix(rf,N,a*a));float lr=lam,frei=.8;vec3 sp=sonde(vP,rf,rau);if(uGuete>.5){vec3 Gr=gi(vP,rf,lr);frei=klemm(dot(Gr,vec3(.33))/(dot(sonde(vP,rf,1.),vec3(.33))+.02)*.85);}float so=klemm(pow(nv+ao,exp2(-16.*a-1.))-1.+ao);
-#ifdef WAFFE
- {float l2,w=drin;vec3 s1=sonde(vP,rf,1.),G1=gi(vP,rf,l2);G1+=uWarm*l2*uLatF[0].y;sp*=mix(vec3(1.),min(G1/(s1+.02),vec3(3.)),w);sp=mix(sp,vec3(dot(sp,vec3(.33,.5,.17)))*vec3(1.06,1.,.88),.9*w);} // drinnen spiegelt das Eisen den Kerzenschein, nicht den Nachthimmel
-#endif
  vec2 e=dfg(nv,rau);sp*=mix(frei,1.,metall*.35);
-#if !defined(BLATT)&&!defined(WAFFE)
+#ifndef BLATT
  if(rau<.34){vec4 sr=spiegel(vP+N0*.01,rf,rau);sp=mix(sp,sr.rgb,sr.a*smoothstep(.34,.2,rau));}
 #endif
  sp*=so;
@@ -261,22 +246,6 @@ void stoff(){ vec2 u=vU*vec2(120.,105.);vec4 g=R3(vP*1.1),m=R3(vP*4.7),k=R3(vP*1
  farbe=mix(vec3(.135,.095,.055),vec3(.235,.175,.105),g.r*.6+m.b*.4)*(1.+fa*.9*max(fern,.25))*(1.+f*.30*fern)*mix(.30,1.1,vD.y);mat3 M=tbn(N0,vU);N0=beule(N0,(m.r-.5)*.030+(k.g-.5)*.006,1.);N=normalize(N0+M*vec3(cos(u.x*3.14159)*w.y*.34*fern,cos(u.y*3.14159)*w.x*.34*fern,0.));rau=.95;ao=mix(.35,1.,vD.y)*mix(.7,1.,.5+.5*f*fern);float na=smoothstep(.62,.30,vD.x+(g.g-.5)*.5)*nassH;farbe*=mix(1.,.50,na);if(vE.z>.5){farbe=vec3(.16,.12,.07)*(.6+.5*w.x);}}`,
   wasser: `
 void stoff(){vec2 p=vP.xz;vec3 a=vec3(p*.9,uZeit*.05),b=vec3(p*2.7+.5,uZeit*.11);vec2 k=(R3(a).rg-.5)*.0011+(R3(b).ba-.5)*.00025;N=normalize(vec3(k.x,1.,k.y));farbe=vec3(0.);rau=.03;}`,
-  gewand: `
-// Hand und Festgewand. vE.z: 0,1 Haut, 0,3 Leinen, 0,5 Samt mit Goldmuster, 0,7 Goldfaden, 0,84 Nagel. Alle Muster hängen an vU, denn die Hand bewegt sich.
-void stoff(){float a=vE.z;vec3 V=normalize(cameraPosition-vP);
- if(a<.2){vec4 g=R3(vec3(vU*.45,.3)),m=R3(vec3(vU*1.6,.6)),k=R3(vec3(vU*5.5,.1)),f=R3(vec3(vU*vec2(9.,3.),.8));farbe=mix(vec3(.405,.228,.150),vec3(.475,.285,.195),smoothstep(.3,.7,g.r));farbe=mix(farbe,vec3(.45,.150,.105),vD.z*.50+smoothstep(.55,.8,m.r)*.16);farbe=mix(farbe,vec3(.30,.215,.205),smoothstep(.50,.72,g.g)*.30);farbe*=mix(.86,1.08,k.g);farbe=mix(farbe,vec3(.085,.052,.036),smoothstep(.58,.84,m.b*.6+k.b*.4+(1.-vD.y)*.3)*.40);
-  float li=R3(vec3(vU.x*1.3,vU.y*8.,.45)).r;float h=(k.r-.5)*.00040+(m.g-.5)*.0007-vD.x*abs(li-.5)*.0016-(1.-smoothstep(.0,.06,abs(f.r-.5)))*.00012;N=beule(N0,h,1.);farbe*=1.-vD.x*.22*(1.-smoothstep(.0,.16,abs(li-.5)));rau=mix(.44,.60,k.a);ao=mix(.22,1.,vD.y);durch=.10;}
- else if(a<.4){vec2 u=vU*2600.;float fern=klemm(1.4-length(fwidth(u))),w=sin(u.x)*sin(u.y);vec4 g=R3(vec3(vU*14.,vD.w));farbe=mix(vec3(.50,.47,.41),vec3(.66,.63,.57),g.r)*(1.+w*.14*fern)*mix(.42,1.05,vD.y);farbe=mix(farbe,vec3(.20,.16,.115),smoothstep(.55,.85,g.g+vD.x*.12)*.35);rau=.9;durch=.30;ao=mix(.35,1.,vD.y);N=beule(N0,(g.b-.5)*.0012,1.);}
- else if(a<.6){ // Samt: am Rand heller als in der Aufsicht. Muster: versetzte Spitzovale, darin ein Granatapfel
-  vec4 g=R3(vec3(vU*.31,.2)),m=R3(vec3(vU*vec2(1.1,1.7),.5)),k=R3(vec3(vU*vec2(5.,7.),.9));vec2 q=vU;q.y+=.5*mod(floor(q.x),2.);vec2 c=fract(q)-.5;float px=length(fwidth(vU))*1.3+.004;
-  float r0=.485*pow(max(0.,cos(c.y*3.14159)),.80),og=abs(abs(c.x)-r0),li=smoothstep(.020+px,.012,og);vec2 p=c*vec2(1.,1.42)+vec2(0.,-.02);float ap=length(p*vec2(1.05,1.)+vec2(0.,.03)),fr=abs(ap-.165);li=max(li,smoothstep(.016+px,.008,fr));
-  vec2 s=p-vec2(0.,.185);float kr=max(abs(s.x)-.055-.5*max(s.y,0.),abs(s.y-.035)-.045);li=max(li,smoothstep(px,-.004,abs(kr)-.007));vec2 d=vec2(p.x+p.y,p.x-p.y)*15.;li=max(li,step(ap,.140)*smoothstep(.36+px*6.,.22,length(fract(d)-.5)));
-  float w=atan(p.x,p.y+.02),bl=.235+.055*cos(w*7.);li=max(li,smoothstep(.013+px,.006,abs(length(p)-bl))*step(.17,ap));li*=smoothstep(.10,.32,k.r*.5+m.g*.7);
-  float nv=klemm(dot(N0,V)),fl=pow(1.-nv,2.2);farbe=mix(vec3(.105,.007,.013),vec3(.235,.020,.030),m.r*.5+g.r*.3)*mix(.65,1.,vD.y);farbe+=vec3(.42,.055,.060)*fl*.65*mix(.6,1.3,k.g);farbe=mix(farbe,farbe*.42,smoothstep(.52,.78,g.g*.6+vE.x*.35)*nassH*.8);N=beule(N0,(m.b-.5)*.0014+(k.b-.5)*.0004+li*.0007,1.);rau=.92;
-  farbe=mix(farbe,vec3(.62,.385,.115)*mix(.6,1.15,k.a),li);metall=li*.75;rau=mix(rau,.40,li);ao=mix(.40,1.,vD.y);}
- else if(a<.8){float z=sin(vU.x*900.+vU.y*700.)*sin(vU.x*900.-vU.y*700.);farbe=vec3(.68,.44,.145)*(.8+.3*z);metall=.85;rau=.34;N=beule(N0,z*.00025,1.);ao=mix(.4,1.,vD.y);}
- else{farbe=mix(vec3(.52,.33,.26),vec3(.55,.39,.31),smoothstep(.72,.86,vU.y));farbe=mix(farbe,vec3(.62,.44,.37),smoothstep(.20,.10,vU.y));farbe*=1.-.6*smoothstep(.93,.99,vU.y);rau=.46;}
-}`,
   metall: `
 void stoff(){ vec4 t=texture(tF,vU*1.5),n=texture(tN,vU*1.5);vec4 m=R3(vP*2.1);float rost=smoothstep(.45,.7,m.r+vD.w*.15);farbe=mix(vec3(.11,.108,.105)*t.rgb*2.,vec3(.062,.036,.024),rost);metall=(1.-rost)*.85;rau=mix(.42,.8,rost)+.15*n.b;mat3 M=tbn(N0,vU);N=normalize(M*vec3((n.xy*2.-1.)*.8,1.));farbe*=1.+vD.x*.6;}`,
   glas: `
@@ -384,5 +353,5 @@ export function stoff(name, tex = {}, o = {}) {
   const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG.replace('/* STOFF */', TEIL[o.teil || name]), defines: def.LEICHT ? { ...def, ECKLICHT: 1 } : def, side: o.zwei ? T.DoubleSide : T.FrontSide }); m.uniforms = { ...U, ...eigen }; if (o.zwei) m.defines.ZWEI = 1; m.name = name; Object.assign(m, o.mat || {}); return m;
 }
 export const TEILE = TEIL;
-export const tiefenstoff = (blatt = null, waffe = false, vorn = false) => { const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: `precision highp float; in vec2 vU; ${blatt ? 'uniform sampler2D tF;uniform float uKorn;float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}' : ''} void main(){ ${blatt ? 'float lod=length(fwidth(vU)*vec2(textureSize(tF,0)));if(texture(tF,vU).a*(1.+max(0.,log2(lod))*.30)<.30+.32*ign(gl_FragCoord.xy+uKorn))discard;' : ''} }`, defines: { ...(blatt ? { BLATT: 1 } : {}), ...(waffe ? { WAFFE: 1 } : {}) }, side: vorn ? T.FrontSide : T.DoubleSide, colorWrite: false }); m.uniforms = { ...U, ...(blatt ? { tF: { value: blatt } } : {}) }; return m; };
+export const tiefenstoff = (blatt = null, vorn = false) => { const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: `precision highp float; in vec2 vU; ${blatt ? 'uniform sampler2D tF;uniform float uKorn;float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}' : ''} void main(){ ${blatt ? 'float lod=length(fwidth(vU)*vec2(textureSize(tF,0)));if(texture(tF,vU).a*(1.+max(0.,log2(lod))*.30)<.30+.32*ign(gl_FragCoord.xy+uKorn))discard;' : ''} }`, defines: blatt ? { BLATT: 1 } : {}, side: vorn ? T.FrontSide : T.DoubleSide, colorWrite: false }); m.uniforms = { ...U, ...(blatt ? { tF: { value: blatt } } : {}) }; return m; };
 export { VERT, FRAG };

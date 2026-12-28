@@ -2,7 +2,7 @@
 // PW=… node test/loecher.mjs [Zielordner für Bilder der schlimmsten Stellen] [Abstand der Orte in m] [unten|oben|innen: nur vom Gelände, nur von Treppen, Lauben und Wehrgang oder nur aus den Räumen]
 // In den Räumen gilt umgekehrt: Kein Sehstrahl darf weiter als bis zu den Fensterscheiben aus dem Haus hinaus, außer durch eine offene Tür oder einen Bogen des Söllers.
 import { server, chrome, auf } from './schau.mjs';
-process.env.GR = '480x320'; const ziel = process.argv[2], schritt = +process.argv[3] || 7, teil = process.argv[4] || '', s = await server(), b = await chrome(), p = await auf(b, s.url + '?halt&ohnehand&stufe=niedrig&px=1'); if (p.kaputt) { console.log('FALSCH   lädt nicht', p.fehler); process.exit(1); }
+process.env.GR = '480x320'; const ziel = process.argv[2], schritt = +process.argv[3] || 7, teil = process.argv[4] || '', s = await server(), b = await chrome(), p = await auf(b, s.url + '?halt&stufe=niedrig&px=1'); if (p.kaputt) { console.log('FALSCH   lädt nicht', p.fehler); process.exit(1); }
 const r = await p.evaluate(async ([schritt, teil]) => {
   const T = await import('/lib/three.module.js'), W = await import('/js/welt.js'), P = await import('/js/plan.js'), { drin, strecke, gang } = await import('/js/ebene.js'), B = await import('/js/boeden.js'), { bildpass, zeichne } = await import('/js/licht.js'), { INNEN } = await import('/js/glsl.js'), X = await import('/js/raeume.js'), R = PROBE.R, kam = PROBE.kam, D = PROBE.D, F = D.F, w = 480, h = 320, n = F.nx, m = F.nz;
   // Karte: Boden (an Kanten das Minimum der Nachbarn) und Innenräume der Häuser (Traufhöhe, 0,8 m eingerückt)

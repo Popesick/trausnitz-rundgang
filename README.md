@@ -1,6 +1,6 @@
 # Trausnitz-Rundgang
 
-Die Burg Trausnitz in Landshut als begehbare Umgebung in Egoperspektive, im richtigen Maßstab. Es ist ein später Nachmittag im Herbst, der Regen ist gerade vorbei. Man geht in Festtagskleidung und mit leeren Händen durch Gasse, Vorburg und Innenhof, auf den Wehrgang, in die Laubengänge und durch die Räume auf drei Stockwerken. Three.js mit eigenen Shadern (WebGL 2), ohne Bauschritt.
+Die Burg Trausnitz in Landshut als begehbare Umgebung in Egoperspektive, im richtigen Maßstab. Es ist ein später Nachmittag im Herbst, der Regen ist gerade vorbei. Man geht durch Gasse, Vorburg und Innenhof, auf den Wehrgang, in die Laubengänge und durch die Räume auf drei Stockwerken. Three.js mit eigenen Shadern (WebGL 2), ohne Bauschritt.
 
 **Hier losgehen: https://popesick.github.io/trausnitz-rundgang/** (Rechner mit Maus und Tastatur empfohlen, am Handy geht es mit zwei Daumen)
 
@@ -59,7 +59,6 @@ Die Umrisse sind amtliche Daten, alles Sichtbare daran entsteht beim Laden im Re
 | `js/umgebung.js`, `wald.js`, `blatt.js` | Boden, Umland, Stadt, Bäume und Gras |
 | `js/stoffe.js`, `glsl.js` | der große Oberflächen-Shader und seine Bausteine |
 | `js/licht.js`, `bild.js` | Himmel, Schatten, Laternen, Spiegelungen; Nebel, Glättung, Bloom |
-| `js/hand.js`, `haende.js`, `form.js` | die Hände mit dem Ärmel vom Festgewand, wie sie beim Gehen mitschwingen, und das Netz dazu |
 | `js/klang.js`, `leben.js` | alles Hörbare; fallende Blätter |
 | `texturen/licht.bin` | vorberechnetes indirektes Licht aus `werkzeuge/backen.mjs`: ein Gitter über die ganze Burg, ein feineres nur für die Räume |
 
