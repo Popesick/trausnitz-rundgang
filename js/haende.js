@@ -8,7 +8,7 @@ const V = (...a) => new T.Vector3(...a), E = (x, y, z) => new T.Quaternion().set
 function unterarm(o, q, ellbogen, aus) { const d = ellbogen.clone().sub(GEL.clone().applyQuaternion(q).add(o)).normalize().applyQuaternion(q.clone().invert()), b = new T.Quaternion().setFromUnitVectors(ARMR, d), w = 2 * Math.acos(klemm(Math.abs(b.w))); if (w > 1.2) b.slerp(new T.Quaternion(), 1 - 1.2 / w); aus.makeRotationFromQuaternion(b).setPosition(GEL.clone().sub(GEL.clone().applyQuaternion(b))).premultiply(new T.Matrix4().compose(o, q, EINS)); }
 // Im Stehen hängen sie unter dem Bildrand, damit der Blick frei ist.
 // Ruhe, Gehen, Rennen, Türgriff: Ort der Hand und Drehung (um x, y, z)
-export const HALTUNG = { ruhe: [[.235, -.400, -.50], [-.30, .12, .75]], gehen: [[.195, -.240, -.54], [-.02, .20, .60]], rennen: [[.160, -.195, -.50], [.25, .50, .45]], tuer: [[.09, -.10, -.60], [.10, .10, .40]] };
+export const HALTUNG = { ruhe: [[.235, -.400, -.50], [-.30, .12, .75]], gehen: [[.215, -.292, -.53], [-.16, .18, .62]], rennen: [[.160, -.195, -.50], [.25, .50, .45]], tuer: [[.09, -.10, -.60], [.10, .10, .40]] };
 export class Haende {
   constructor() { this.beide = [false, true].map(links => ({ links, m: new T.Matrix4(), ma: new T.Matrix4() })); this.lagX = this.lagY = this.vX = this.vY = this.geh = this.renn = 0; this.griff = -1; }
   maus(dx, dy) { this.vX += dx * .0016; this.vY += dy * .0016; }
