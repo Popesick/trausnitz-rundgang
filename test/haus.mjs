@@ -1,5 +1,5 @@
 // Die Räume ohne Bilder: Kommt man überall hin, durch jede Tür und um jedes Möbel, und findet der Zombie hinterher? node test/haus.mjs
-import fs from 'fs'; import { laden, hoehe, geht, schiebe, abstand, hallig, drinnen } from '../js/welt.js'; import { RAEUME, RAUM, TUEREN, MOEBEL, LICHTER, TREPPE, NARREN } from '../js/raeume.js'; import { vermessen, VORM_HAUS, FELD } from '../js/hausnetz.js'; import { Weg } from '../js/weg.js'; import { zur } from '../js/ebene.js';
+import fs from 'fs'; import { laden, hoehe, geht, schiebe, abstand, hallig, drinnen } from '../js/welt.js'; import { RAEUME, RAUM, TUEREN, MOEBEL, LICHTER, TREPPE, NARREN, imRaum } from '../js/raeume.js'; import { vermessen, VORM_HAUS, FELD } from '../js/hausnetz.js'; import { Weg } from '../js/weg.js'; import { zur } from '../js/ebene.js';
 const b = fs.readFileSync(new URL('../daten/burg.bin', import.meta.url)); laden(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); let falsch = 0; const ok = (n, w, z = '') => { console.log((w ? 'ok      ' : 'FALSCH  ') + n + '  ' + z); if (!w) falsch++; };
 const ort = (r, s, q, h) => { const [x, y] = RAUM[r].l.p(s, q); return { x, z: -y, y: hoehe(x, -y, (h ?? RAUM[r].y) + .3, true) }; };
 /* Vom Hof aus ist jeder Raum zu Fuß zu erreichen, und kein Winkel ist zugestellt */

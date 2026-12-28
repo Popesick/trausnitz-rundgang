@@ -20,7 +20,7 @@ const tueren = () => (RIEGEL.auf > .6 ? 1 : 0) + (TUER.auf > .6 ? 2 : 0);
 /* Eine Flutung: von jedem Feld das nächste auf dem Weg zum Ziel, dazu die Entfernung in Schritten */
 class Flut {
   constructor() { this.von = new Int32Array(NF * S); this.weit = new Uint16Array(NF * S); this.fuer = { x: 1e9, y: 0, z: 0 }; this.neu = this.dran = -1e9; }
-  fluten(ziel, uhr, bis = 210) { const { von, weit } = this; this.fuer = { x: ziel.x, y: ziel.y, z: ziel.z }; this.neu = uhr; this.lage = tueren(); von.fill(-1); let a = 0, e = 0; const s = nah(ziel, () => true); this.felder = 0; if (s < 0) return; von[s] = s; weit[s] = 0; reihe[e++] = s;
+  fluten(ziel, uhr, bis = 260) { const { von, weit } = this; this.fuer = { x: ziel.x, y: ziel.y, z: ziel.z }; this.neu = uhr; this.lage = tueren(); von.fill(-1); let a = 0, e = 0; const s = nah(ziel, () => true); this.felder = 0; if (s < 0) return; von[s] = s; weit[s] = 0; reihe[e++] = s;
     while (a < e) { const c = reihe[a++], q = c % NF, i = q % N, j = q / N | 0, h = H[c], w = weit[c] + 1; if (w > bis) break; for (let k = 0; k < 8; k++) { const n = feld(i + DI[k], j + DJ[k], h); if (n < 0 || von[n] >= 0) continue; von[n] = c; weit[n] = w; reihe[e++] = n; } } this.felder = e; }
 }
 /* Das nächste brauchbare Feld bei einem Punkt */

@@ -6,9 +6,9 @@ Die Burg Trausnitz in Landshut als begehbare Umgebung in Egoperspektive, im rich
 
 **Stand:** Die ganze Burg steht, man kann sie ablaufen und auf den Wehrgang, in die Laubengänge, ins Brunnenhaus und in die Räume der inneren Burg gehen. Lage, Höhen und Dächer stimmen mit den amtlichen Daten überein, Fenster, Tore und Mauerkronen sind vereinfacht. Autos, Schilder und Biergarten fehlen mit Absicht.
 
-**Die Räume:** Unten Flur, Georgskapelle, Dürnitz mit gedeckter Tafel, Anrichte, Speisekammer und Hofküche, oben Rittersaal, Weißer Saal, Flez, Söllerstube, Vorraum und der Söller mit Blick auf die Stadt. Westlich der inneren Treppe liegen Hofstube, Kanzlei und ein Schlafzimmer übereinander, dahinter ein Gewölbe und zwei bemalte Kabinette. Durch alle Stockwerke führt dort die Narrentreppe, ringsum bemalt mit lebensgroßen Figuren der Commedia dell’arte.
+**Die Räume:** Unten Flur, Georgskapelle, Dürnitz mit gedeckter Tafel, Anrichte, Speisekammer und Hofküche, oben Rittersaal, Weißer Saal, Flez, Söllerstube, Vorraum und der Söller mit Blick auf die Stadt. Im Mittelgeschoss führt ein Gang zur Empore der Kapelle mit der Orgel und in den Tanzsaal, dahinter liegen Diele, Silberkammer, Gewandkammer, Nähstube und das Frauenzimmer. Westlich der inneren Treppe liegen Hofstube, Kanzlei und ein Schlafzimmer übereinander, dahinter ein Gewölbe und zwei bemalte Kabinette. Im Osten des Fürstenbaus folgen in jedem Stockwerk zwei große Räume: Turnierkammer und Gesindestube, Trinkstube und Gästesaal, Audienzsaal mit Thron und Kemenate. Durch alle Stockwerke führt dort die Narrentreppe, ringsum bemalt mit lebensgroßen Figuren der Commedia dell’arte.
 
-**Was belegt ist und was nicht:** Der Grundriss der Räume folgt den Plänen der Burg, die überdachte Treppe im Hof folgt Fotos. Angenommen sind die Holztreppen am Wehrgang, die Einrichtung des Brunnenhauses, die innere Treppe, die Speisekammer, Aufteilung und Nutzung der Räume im Westen, die Raumhöhen und die ganze Einrichtung. Die Narrentreppe ist frei nachempfunden: Welche Figur wo steht und wie sie aussieht, stimmt nicht mit dem Original von 1575 bis 1579 überein. Die Fenster sitzen innen und außen nicht genau an derselben Stelle.
+**Was belegt ist und was nicht:** Der Grundriss der Räume folgt den Plänen der Burg, die überdachte Treppe im Hof folgt Fotos. Angenommen sind die Holztreppen am Wehrgang, die Einrichtung des Brunnenhauses, die innere Treppe, die Speisekammer, Aufteilung und Nutzung der Räume im Fürstenbau und im Mittelgeschoss, wo auf den Plänen der Weiße Saal durch beide Obergeschosse reicht, die Raumhöhen und die ganze Einrichtung. Die Narrentreppe ist frei nachempfunden: Welche Figur wo steht und wie sie aussieht, stimmt nicht mit dem Original von 1575 bis 1579 überein. Die Fenster sitzen innen und außen nicht genau an derselben Stelle.
 
 ![Die Narrentreppe](bilder/narrentreppe.jpg)
 
@@ -50,7 +50,7 @@ Die Umrisse sind amtliche Daten, alles Sichtbare daran entsteht beim Laden im Re
 | `js/boeden.js` | begehbare Böden über dem Gelände: Treppen, Wehrgang, Lauben, und das Wegenetz darüber |
 | `js/bau.js`, `bauteile.js`, `netz.js` | Häuser, Mauern, Dächer, Lauben, Torgänge, Brücke |
 | `js/raeume.js` | Grundriss der inneren Burg: Räume, Türen, Möbel und Lichter in einer Liste |
-| `js/innen.js`, `moebel.js` | Wände, Gewölbe, Decken und Böden; Tafeln, Altar, Herd, Truhen, Leuchter |
+| `js/innen.js`, `moebel.js`, `hausrat.js` | Wände, Gewölbe, Decken und Böden; Tafeln, Altar, Herd, Truhen, Leuchter; Orgel, Webstuhl, Turniergerät, Ausschank, Thron und der übrige Hausrat der neueren Räume |
 | `js/narren.js` | die Narrentreppe: Läufe, Säulen, Gewölbe und welches Bild an welcher Wand ist; die Figuren liegen in `texturen/narren.webp` |
 | `js/treppen.js`, `tuer.js` | Wehrgang, Hoftreppe, Brunnenhaus, Ziehbrunnen; die Tür und ihr Schloss |
 | `js/umgebung.js`, `wald.js`, `blatt.js` | Boden, Umland, Stadt, Bäume und Gras |

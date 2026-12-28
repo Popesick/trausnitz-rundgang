@@ -50,6 +50,7 @@ export function laternen(R, p, zeichneTiefe) {
 /* Rundumblicke für Spiegelungen, je nach Rauheit vorgeweicht, in einem Atlas. Zwischen den beiden nächsten wird in etwa einer Sekunde übergeblendet. */
 const ORTE = [[131, 109], [114.5, 112.5], [97, 121.5], [76, 131], [54, 141], [34, 146], [30, 131], [50, 104], [64.5, 78], [55, 45], [39.4, 28.4], [28.5, 21.2], [12, 17], [-9, 33],
   ...[['flur', 10, -2.5], ['duernitz', 20.4, -12.2], ['kapelle', .6, -10.3], ['kueche', 6.9, -6.8], ['treppe', -8.2, -3.2], ['rittersaal', 1.5, -8], ['weisser', 19.5, -7.6], ['soeller', -3, -10.8], ['hofstube', -16.4, -4.2], ['kanzlei', -16.4, -4.2], ['zimmer', -16.4, -4.2], ['gewoelbe', -24.6, -6.4], ['schreibkabinett', -24.6, -6.4], ['kabinett', -24.6, -6.4],
+    ['gang', 1.5, -3.95], ['tanzsaal', 20, -9.4], ['silber', 39.8, -12.2], ['frauenzimmer', 6.4, -9.4], ['turnier', -12, 7.4], ['gesinde', -10.2, 17.5], ['trinkstube', -13.6, 7.4], ['gaestesaal', -10.2, 16.2], ['audienz', -11.6, 7], ['kemenate', -10.2, 16.4],
     ...[3, 11].map(j => ['narren', ...NARREN.ecken[j % 4], NARREN.y(j)])].map(([n, s, q, y]) => { const r = RAUM[n], p = r.l.p(s, q); return [p[0], -p[1], y ?? r.y]; })];
 export function sonden(R, zeichneWelt) {
   const g = 128, cu = new T.WebGLCubeRenderTarget(g, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), K = new T.CubeCamera(.1, 2500, cu), at = new T.WebGLRenderTarget(g * SONDEN, g * 5, { type: T.HalfFloatType, depthBuffer: false }); at.scissorTest = true;
